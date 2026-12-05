@@ -47,7 +47,9 @@ class KeymapActivity:Activity() {
         bottomRow.addView(tool("Import"){importConfig()})
         toolbar.addView(topRow,LinearLayout.LayoutParams(-1,dp(52)))
         toolbar.addView(bottomRow,LinearLayout.LayoutParams(-1,dp(38)))
-        root.addView(toolbar,FrameLayout.LayoutParams(-1,dp(90),Gravity.TOP))
+        toolbar.background=GradientDrawable().apply{cornerRadius=dp(10).toFloat();setColor(orange)}
+        val toolbarWidth=minOf(dp(420),(resources.displayMetrics.widthPixels*.4f).toInt())
+        root.addView(toolbar,FrameLayout.LayoutParams(toolbarWidth,dp(90),Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply{topMargin=dp(14)})
         setContentView(root)
     }
     private fun tool(label:String,action:()->Unit)=TextView(this).apply{
@@ -175,7 +177,8 @@ class KeymapActivity:Activity() {
             val w=width.toFloat();val h=height.toFloat()
             items.forEachIndexed{index,c->
                 val tx=c.targetX*w;val ty=c.targetY*h;val gx=c.triggerX*w;val gy=c.triggerY*h;val radius=c.triggerRadius*w
-                p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=0xffff8b2b.toInt()
+                p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=0xffff8b2b.toInt();p.alpha=175
+                canvas.drawLine(0f,ty,w,ty,p);canvas.drawLine(tx,0f,tx,h,p);p.alpha=255
                 canvas.drawCircle(tx,ty,dp(17).toFloat(),p)
                 p.style=Paint.Style.FILL;p.textSize=dp(10).toFloat();canvas.drawText("Tap",tx-dp(12),ty-dp(22),p)
                 p.color=orange;p.alpha=165;canvas.drawCircle(gx,gy,radius,p);p.alpha=255
