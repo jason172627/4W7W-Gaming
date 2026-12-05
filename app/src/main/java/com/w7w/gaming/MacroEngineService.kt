@@ -56,6 +56,7 @@ class MacroEngineService:Service() {
         when(intent?.action){
             ACTION_RECORD->beginRecording(intent.getStringExtra(EXTRA_NAME) ?: "Macro")
             ACTION_STOP_RECORD->finishRecording()
+            ACTION_STOP_PLAYBACK->stopPlaybackAndService()
             ACTION_PLAY->play(intent.getStringExtra(EXTRA_ID) ?: "")
             ACTION_STOP->stopEverything()
         }
@@ -215,6 +216,11 @@ class MacroEngineService:Service() {
         playing=false
     }
 
+    private fun stopPlaybackAndService(){
+        stopPlayback()
+        if(!recording){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}
+    }
+
     private fun stopEverything(){
         recording=false
         captureView?.let{try{wm?.removeView(it)}catch(_:Throwable){}}
@@ -237,6 +243,7 @@ class MacroEngineService:Service() {
     companion object{
         const val ACTION_RECORD="com.w7w.gaming.MACRO_RECORD"
         const val ACTION_STOP_RECORD="com.w7w.gaming.MACRO_STOP_RECORD"
+        const val ACTION_STOP_PLAYBACK="com.w7w.gaming.MACRO_STOP_PLAYBACK"
         const val ACTION_PLAY="com.w7w.gaming.MACRO_PLAY"
         const val ACTION_STOP="com.w7w.gaming.MACRO_STOP"
         const val ACTION_SAVED="com.w7w.gaming.MACRO_SAVED"
