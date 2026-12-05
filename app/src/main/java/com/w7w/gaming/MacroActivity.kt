@@ -20,6 +20,7 @@ class MacroActivity:Activity(){
     private lateinit var list:LinearLayout
     private var selectedId:String?=null
     private var loopBox:CheckBox?=null
+    private lateinit var modeButton:TextView
 
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
@@ -37,6 +38,17 @@ class MacroActivity:Activity(){
         root.addView(actions,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(14)})
         loopBox=CheckBox(this).apply{text="Loop while playing";setTextColor(Color.WHITE);buttonTintList=android.content.res.ColorStateList.valueOf(orange)}
         root.addView(loopBox)
+        modeButton=TextView(this).apply{
+            text="Trigger mode: Key down";textSize=13f;setTextColor(Color.WHITE);gravity=Gravity.CENTER
+            setPadding(dp(8),dp(10),dp(8),dp(10))
+            setOnClickListener{chooseTriggerMode()}
+        }
+        root.addView(modeButton)
+        val tools=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
+        tools.addView(actionButton("Bind to trigger"){bindSelected()},LinearLayout.LayoutParams(0,dp(42),1f).apply{rightMargin=dp(3)})
+        tools.addView(actionButton("Share"){shareSelected()},LinearLayout.LayoutParams(0,dp(42),1f).apply{leftMargin=dp(3);rightMargin=dp(3)})
+        tools.addView(actionButton("Import"){importMacro()},LinearLayout.LayoutParams(0,dp(42),1f).apply{leftMargin=dp(3)})
+        root.addView(tools)
         root.addView(TextView(this).apply{text="Macro library";textSize=16f;setTextColor(Color.WHITE);setPadding(0,dp(10),0,dp(8))})
         val scroll=ScrollView(this)
         list=LinearLayout(this).apply{orientation=1}
@@ -62,6 +74,7 @@ class MacroActivity:Activity(){
             return
         }
         if(macros.none{it.id==selectedId})selectedId=macros.first().id
+        modeButton.text="Trigger mode: "+(macros.firstOrNull{it.id==selectedId}?.triggerMode ?: "Key down")
         macros.forEach{macro->
             val selected=macro.id==selectedId
             val card=LinearLayout(this).apply{
@@ -115,6 +128,49 @@ class MacroActivity:Activity(){
         val id=selectedId ?: return toast("Select a macro first")
         AlertDialog.Builder(this).setTitle("Delete macro?").setMessage("This removes the selected macro from this device.")
             .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->MacroRepository.delete(this,id);selectedId=null;refresh()}.show()
+    }
+
+
+    private fun chooseTriggerMode(){
+        val id=selectedId ?: return toast("Select a macro first")
+        val macro=MacroRepository.get(this,id) ?: return
+        val modes=arrayOf("Key down","Key up","Loop while held","Down/up")
+        AlertDialog.Builder(this).setTitle("Macro trigger mode").setItems(modes){_,which->
+            val mode=modes[which]
+            MacroRepository.save(this,macro.copy(triggerMode=mode,loop=mode=="Loop while held"))
+            loopBox?.isChecked=mode=="Loop while held"
+            refresh()
+        }.show()
+    }
+
+    private fun bindSelected(){
+        val id=selectedId ?: return toast("Select a macro first")
+        val components=KeymapRepository.all(this)
+        if(components.isEmpty())return toast("Create a keymap trigger first")
+        val labels=components.mapIndexed{i,c->"Trigger "+(i+1)+(if(c.macroId==id)" • bound" else "")}.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Bind macro to trigger").setItems(labels){_,index->
+            val updated=components.toMutableList()
+            updated[index]=updated[index].copy(macroId=id)
+            KeymapRepository.save(this,updated)
+            toast("Macro bound to Trigger "+(index+1))
+        }.setNegativeButton("Cancel",null).show()
+    }
+
+    private fun shareSelected(){
+        val id=selectedId ?: return toast("Select a macro first")
+        val send=Intent(Intent.ACTION_SEND).apply{
+            type="text/plain";putExtra(Intent.EXTRA_SUBJECT,"4W7W Macro");putExtra(Intent.EXTRA_TEXT,MacroRepository.export(this@MacroActivity,id))
+        }
+        startActivity(Intent.createChooser(send,"Share macro"))
+    }
+
+    private fun importMacro(){
+        val edit=EditText(this).apply{hint="Paste a shared 4W7W macro JSON"}
+        AlertDialog.Builder(this).setTitle("Import macro").setView(edit)
+            .setNegativeButton("Cancel",null).setPositiveButton("Import"){_,_->
+                if(MacroRepository.import(this,edit.text.toString())){refresh();toast("Macro imported")}
+                else toast("Invalid macro data")
+            }.show()
     }
 
     private fun actionButton(label:String,action:()->Unit)=Button(this).apply{
