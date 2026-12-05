@@ -1,63 +1,60 @@
 # 4W7W Gaming
 
-A lightweight Android gaming utility with a floating control ball. The main app screen is only the activation/start screen; feature controls are opened from the floating ball.
+A lightweight Android gaming utility built around the requested GG Game Space feature set, independently implemented and branded 4W7W-Gaming.
 
-## Reference-driven scope
+## Feature scope
 
-The supplied GG Game Space APK is the behavioral reference. The project independently recreates requested user-facing features; it does not redistribute GG's proprietary code or activation routines.
+- Floating game-control ball and radial feature menu.
+- Tap Location + Trigger Button keymap editor.
+- Keymap settings and five touch-trigger modes.
+- Macro recorder, library, timeline editor, playback, looping, trigger modes, and binding to a keymap trigger.
+- Virtual crosshair with six styles, eight colors, size and X/Y offsets.
+- Sound-effect equalizer using Android's supported Equalizer effect.
 
-- Keymap editor and keymap settings.
-- Macro recording, editing, trigger setup, saving/importing and playback.
-- Virtual crosshair.
-- Sound effects / equalizer.
-- Shizuku only for touch injection required by requested features.
+The project does not redistribute GG's proprietary code or assets. It recreates behavior independently. Exact visual and behavioral parity still requires comparison on the same device and reference-app version.
 
-## Current development status
+## Macro workflow
 
-**Keymap rebuild in progress — not feature complete and not device-tested.**
+1. Open Macro from the floating menu.
+2. Create a named recording. The full-screen capture layer forwards touches through the feature-only Shizuku input bridge while recording touch timing and positions.
+3. Tap the on-screen STOP control or the Stop recording notification action.
+4. Select the saved macro to play, rename, edit its timeline, add tap/swipe/crazy-tap operations, or delete it.
+5. Select a trigger mode: Key down, Key up, Loop while held, or Down/up.
+6. Bind the selected macro to an existing keymap trigger.
 
-The incorrect physical-keyboard mapper has been removed. The current keymap work is based on the touch-component workflow shown in the reference:
+Macros can be shared/imported as 4W7W JSON. This is a local interchange format, not GG's remote share-code service. Recorded multi-touch sequences are captured as pointer events; manually added timeline operations currently create single-finger tap/swipe patterns.
 
-- Add a Tap Location and a Trigger Area.
-- Move the Tap Location and Trigger Area independently.
-- Resize the Trigger Area using its blue handles.
-- Open the orange Configuration panel from the component gear.
-- Trigger types: Press, Tap, Crazy Tap, Twice Tap, Release Tap.
-- Tap Duration (ms), plus Tap Interval (ms) for Crazy Tap.
-- Keymap Settings: Show Quick Enable Panel, Show Indicator, eight indicator colors, Indicator Alpha, and previews.
-- Save locally, share the current configuration as JSON text, and import a JSON configuration file.
+## Keymap workflow
 
-The JSON share/import path is a local interchange implementation; it is not yet the reference app's remote share-code service. Trigger Area injection uses a feature-only Shizuku service. Successful CI compilation does not prove that input injection works on a particular Android/HyperOS build.
+- Add Component creates a paired Tap Location and Trigger Button.
+- The two controls can be positioned independently; the trigger control can be resized.
+- The component configuration panel exposes Press, Tap, Crazy Tap, Twice Tap and Release Tap, plus duration/interval controls.
+- A saved macro can be bound to an existing trigger from the Macro screen.
+- Keymap files can be shared/imported as JSON. This does not implement GG's remote share-code service or its complete named-subconfiguration/quick-enable workflows yet.
 
-Still to be completed against the reference: remaining keymap component/settings workflows (including trigger groups and macro binding), exact in-game quick-enable panel behavior, original share-code compatibility, and full macro recorder/editor/playback. Do not treat the current keymap as full GG parity.
+## Crosshair and sound effect
 
-## Floating ball and launcher
-
-- Main screen: one Start Floating Ball action.
-- The floating ball opens shortcuts to the requested features.
-- The keymap quick-enable action can be hidden with Show Quick Enable Panel.
-- The editor is opened over the game screen; exiting saves and activates the configured touch triggers.
-
-## Other features
-
-- Virtual crosshair: six designs, eight colors, size and X/Y offset.
-- Sound / EQ: Android output-mix equalizer when supported by the device.
-- Macro: still under development.
+- Crosshair selector order: Circle, Circle Cross, Cross, Square Cross, Dot, Dot Only.
+- Crosshair colors: white, black, purple, green, red, yellow, orange and cyan.
+- Size and horizontal/vertical offsets are adjustable.
+- Sound effect exposes the device's available equalizer bands and their gain sliders. Availability and effect routing depend on Android's audio implementation and the device.
 
 ## Explicit exclusions — no performance tweaks
 
-This app will not include GG performance-tweak or device-tuning features:
+4W7W-Gaming deliberately excludes all device-tuning and performance-boosting functionality:
 
 - No RAM cleaners, memory boosters or task killers.
 - No CPU/GPU boosting, game acceleration or performance profiles.
 - No network optimization.
 - No automatic background-app closing.
 - No screen resolution, DPI, refresh-rate or other device tuning.
-- No copied GG activation process or hidden shell commands.
+- No copied GG activation routine or hidden shell commands.
+
+Shizuku is used only for touch input required by keymap and macro features. The app does not run GG's activation commands.
 
 ## Build
 
-GitHub Actions builds a debug APK on every push to `main`.
+GitHub Actions builds a debug APK on pushes to `main`.
 
 1. Open the repository's Actions tab.
 2. Open the latest Android CI run.
@@ -70,6 +67,8 @@ GitHub Actions builds a debug APK on every push to `main`.
 - Compile SDK: 35
 - Kotlin / Java target: 17
 
-## Important
+## Testing status and limitations
 
-Macro automation may be restricted by individual games' terms and can carry account-enforcement risk. Review game-policy and compatibility risks before using automation in online games.
+A successful CI build confirms compilation only. It does not verify Shizuku touch injection, full-screen recording passthrough, timing accuracy, overlay behavior, equalizer routing, or compatibility with a specific Android/HyperOS version. These need to be tested on the target tablet.
+
+Macro automation may be restricted by individual games' terms and can carry account-enforcement risk. Use it only where permitted.
