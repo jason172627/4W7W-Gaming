@@ -3,7 +3,6 @@
     <style name="Theme.4W7W.TransparentEditor" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">#66000000</item>
-        <item name="android:backgroundDimAmount">0</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:colorAccent">#CD2D37</item>
