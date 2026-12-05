@@ -1,6 +1,7 @@
 package com.w7w.gaming
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -60,7 +61,14 @@ class KeymapSettingsActivity:Activity(){
         root.addView(panel,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.59f).toInt(),-1,Gravity.END))
         setContentView(root)
     }
-    private fun toggle(title:String,key:String,default:Boolean)=Switch(this).apply{text=title;textSize=14f;setTextColor(Color.WHITE);isChecked=prefs.getBoolean(key,default);setPadding(0,dp(8),0,dp(8));setOnCheckedChangeListener{_,v->prefs.edit().putBoolean(key,v).apply()}}
+    private fun toggle(title:String,key:String,default:Boolean)=Switch(this).apply{text=title;textSize=14f;setTextColor(Color.WHITE);isChecked=prefs.getBoolean(key,default);setPadding(0,dp(8),0,dp(8));setOnCheckedChangeListener{_,v->
+        prefs.edit().putBoolean(key,v).apply()
+        if(key=="quick_enable_panel" && prefs.getBoolean("keymap_running",false)){
+            stopService(Intent(this@KeymapSettingsActivity,TriggerOverlayService::class.java).setAction(TriggerOverlayService.ACTION_STOP))
+            val service=Intent(this@KeymapSettingsActivity,TriggerOverlayService::class.java)
+            try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(service) else startService(service)}catch(_:Throwable){}
+        }
+    }}
     private fun button(t:String,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;setTextColor(Color.WHITE);textSize=18f;setOnClickListener{action()}}
     private fun setAlpha(v:Int){prefs.edit().putInt("keymap_indicator_alpha",v).apply();updatePreview()}
     private fun updatePreview(){val v=prefs.getInt("keymap_indicator_alpha",90).coerceIn(0,100);alphaLabel.text="Indicator Alpha    $v.0";preview.alpha=v/100f}
