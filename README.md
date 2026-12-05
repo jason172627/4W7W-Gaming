@@ -2,27 +2,48 @@
 
 A native Android gaming utility for Xiaomi Pad 7 and other Android devices.
 
+## Agreed feature scope
+
+- Keymap Editor and Keymap Settings, recreated from the GG Game Space reference behavior.
+- Macro recording, editing, trigger configuration, saving/importing and playback.
+- Virtual Crosshair and its original settings.
+- Sound effects and equalizer.
+- Shizuku integration only where required and supported.
+
+## Explicit exclusions — no performance tweaks
+
+This app will **not** include GG Game Space performance-tweak features. In particular:
+
+- No RAM cleaning, memory boosting or task killing.
+- No CPU/GPU boosting, game acceleration or performance profiles.
+- No network optimisation.
+- No automatic background-app closing.
+- No device tuning or hidden optimisation routines.
+
+These features are excluded from the product scope, not merely hidden in the interface.
+
 ## Current status
 
 **Foundation only — not a feature-complete release.**
 
-The first commit establishes the Android/Kotlin project, a lightweight native home screen, and a GitHub Actions debug-APK build. The Keymap Editor, Keymap Settings, Macro, Virtual Crosshair, sound effects/equalizer, overlay controls, and Shizuku integration are not yet implemented.
+The Android/Kotlin project, lightweight native home screen and GitHub Actions debug-APK build are in place. The Keymap Editor, Keymap Settings, Macro, Virtual Crosshair, sound/equalizer, overlay controls and Shizuku integration are not yet implemented.
 
 ## Reference-driven implementation
 
-The supplied GG Game Space APK is being treated as a behavioral reference. Its package contains code components whose names indicate keymap editing and settings, normal-touch and trigger-group configuration, macro recording and operation/time-block editing, crosshair settings, and Shizuku user-service integration.
+The supplied GG Game Space APK is being treated as a behavioral reference. Its DEX files contain class names indicating keymap editing and settings, normal-touch and trigger-group configuration, macro recording and operation/time-block editing, crosshair settings, and Shizuku user-service integration.
 
-Those names identify areas to investigate; they do not by themselves establish the exact behavior of every control. Each workflow must be inspected and documented before it is recreated. This project will use independent code rather than copying proprietary implementation code.
+Those names identify areas to investigate; they do not establish the exact behavior of every control. Each workflow must be inspected and documented before it is recreated. This project will use independent code rather than copying proprietary implementation code.
 
 ### Non-negotiable compatibility goals
 
-- Preserve the reference app's keymap editor tools, trigger types, settings, and interactions.
+- Preserve the reference app's keymap editor tools, trigger types, settings and interactions.
 - Preserve keymap settings and profile behavior.
-- Preserve macro recording, editing, trigger setup, saving/importing, and playback behavior.
+- Preserve macro recording, editing, trigger setup, saving/importing and playback behavior.
 - Preserve the virtual crosshair's available styles and settings.
-- Keep the sound/equalizer feature, with any proposed changes documented before implementation.
-- Keep the overlay and background work lean; avoid unnecessary polling and animations.
+- Keep the sound/equalizer feature; document proposed upgrades before implementing them.
+- Keep overlays and background work lean; avoid unnecessary polling and animations.
 - Verify Shizuku support on the target Android/HyperOS version before relying on it.
+- Do not add any performance-tweak functionality.
 
 ## Build
 
