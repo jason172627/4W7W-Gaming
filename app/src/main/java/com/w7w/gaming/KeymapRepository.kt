@@ -45,14 +45,19 @@ object KeymapRepository {
         val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         return try{
             val a=JSONArray(prefs.getString(PROFILES,"[]") ?: "[]")
-            (0 until a.length()).mapNotNull{i->a.optJSONObject(i)?.let{o->KeymapProfile(o.optString("id"),o.optString("name","Keymap"))}}
+            val parsed=(0 until a.length()).mapNotNull{i->a.optJSONObject(i)?.let{o->KeymapProfile(o.optString("id"),o.optString("name","Keymap"))}}
+            if(parsed.isNotEmpty())parsed else {
+                val fallback=JSONArray().put(JSONObject().put("id","default").put("name","Default"))
+                prefs.edit().putString(PROFILES,fallback.toString()).putString(ACTIVE,"default").putString(profileKey("default"),"[]").apply()
+                listOf(KeymapProfile("default","Default"))
+            }
         }catch(_:Throwable){listOf(KeymapProfile("default","Default"))}
     }
 
     fun activeProfile(context:Context):KeymapProfile{
         val all=profiles(context)
         val id=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(ACTIVE,"default")
-        return all.firstOrNull{it.id==id} ?: all.first()
+        return all.firstOrNull{it.id==id} ?: all.firstOrNull() ?: KeymapProfile("default","Default")
     }
 
     fun selectProfile(context:Context,id:String):Boolean{
