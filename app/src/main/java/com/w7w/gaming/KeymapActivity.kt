@@ -59,6 +59,7 @@ class KeymapActivity:Activity() {
         root.addView(list,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
         setContentView(root)
         refreshList()
+        root.post { renderSavedMarkers() }
         if(!ShizukuInputBridge.isReady()) Toast.makeText(this,"Connect Shizuku and enable the 4W7W keyboard accessibility service before using mappings.",Toast.LENGTH_LONG).show()
     }
 
@@ -74,6 +75,18 @@ class KeymapActivity:Activity() {
         hint.text="Bound "+KeymapRepository.keyName(keyCode)+". Tap another position to add a key."
         refreshList()
         return true
+    }
+
+    private fun renderSavedMarkers() {
+        val prefs=getSharedPreferences("4w7w_settings",MODE_PRIVATE)
+        if(!prefs.getBoolean("keymap_show_indicator",true)) return
+        val palette=intArrayOf(Color.WHITE,0xFFFF3B30.toInt(),0xFF34C759.toInt(),0xFF00A8FF.toInt(),0xFFFFD60A.toInt())
+        val color=palette[prefs.getInt("keymap_indicator_color",0).coerceIn(0,palette.lastIndex)]
+        val alpha=prefs.getInt("keymap_indicator_alpha",85).coerceIn(0,100)/100f
+        mappings.forEach { mapping ->
+            val marker=TextView(this).apply{text=KeymapRepository.keyName(mapping.keyCode);gravity=Gravity.CENTER;textSize=9f;setTextColor(if(color==Color.WHITE)Color.BLACK else Color.WHITE);background=markerBackground(color);this.alpha=alpha}
+            root.addView(marker,1,FrameLayout.LayoutParams(dp(42),dp(30)).apply{leftMargin=(mapping.x*root.width-dp(21)).toInt();topMargin=(mapping.y*root.height-dp(15)).toInt()})
+        }
     }
 
     private fun showPendingMarker(x:Float,y:Float) {
