@@ -25,6 +25,7 @@ class KeymapActivity:Activity() {
     private lateinit var root:FrameLayout
     private lateinit var hint:TextView
     private lateinit var list:LinearLayout
+    private var pendingMarker:TextView?=null
 
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,9 +36,10 @@ class KeymapActivity:Activity() {
         window.decorView.systemUiVisibility=(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         root=FrameLayout(this).apply{setBackgroundColor(0x66000000)}
         root.setOnTouchListener { _,event ->
-            if(event.action==MotionEvent.ACTION_UP && pending==null) {
+            if(event.action==MotionEvent.ACTION_UP) {
                 val x=(event.x/root.width).coerceIn(0f,1f)
                 val y=(event.y/root.height).coerceIn(0f,1f)
+                pendingMarker?.let { root.removeView(it) }
                 pending=PointF(x,y)
                 hint.text="Now press a key on your physical keyboard to bind this position. Tap elsewhere to choose another position."
                 showPendingMarker(event.x,event.y)
@@ -65,6 +67,8 @@ class KeymapActivity:Activity() {
         if(keyCode==KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode,event)
         mappings.removeAll{it.keyCode==keyCode}
         mappings.add(TapKeyMapping(keyCode,point.x,point.y))
+        pendingMarker?.text=KeymapRepository.keyName(keyCode)
+        pendingMarker=null
         pending=null
         KeymapRepository.save(this,mappings)
         hint.text="Bound "+KeymapRepository.keyName(keyCode)+". Tap another position to add a key."
@@ -74,6 +78,7 @@ class KeymapActivity:Activity() {
 
     private fun showPendingMarker(x:Float,y:Float) {
         val marker=TextView(this).apply{text="?";gravity=Gravity.CENTER;textSize=13f;setTextColor(white);background=markerBackground(red)}
+        pendingMarker=marker
         root.addView(marker,FrameLayout.LayoutParams(dp(32),dp(32)).apply{leftMargin=(x-dp(16)).toInt();topMargin=(y-dp(16)).toInt()})
     }
 
