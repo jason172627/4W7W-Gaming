@@ -119,7 +119,7 @@ class MacroActivity:Activity(){
         val macro=MacroRepository.get(this,id) ?: return toast("Macro not found")
         val updated=macro.copy(loop=loopBox?.isChecked==true)
         MacroRepository.save(this,updated)
-        val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,id)
+        val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,id).putExtra(MacroEngineService.EXTRA_LOOP,updated.loop)
         try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i);toast(if(updated.loop)"Macro loop started" else "Macro playback started")}
         catch(_:Throwable){toast("Could not start macro playback")}
     }
