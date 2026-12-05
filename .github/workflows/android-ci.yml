@@ -25,6 +25,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Enforce no device-tuning policy
+        run: bash scripts/check-no-performance-tweaks.sh
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload debug APK
