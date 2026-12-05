@@ -3,5 +3,6 @@
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="true"
     android:notificationTimeout="0"
     android:description="@string/keymap_accessibility_description" />
