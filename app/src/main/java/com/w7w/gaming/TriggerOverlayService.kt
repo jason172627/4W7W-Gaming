@@ -98,6 +98,14 @@ class TriggerOverlayService:Service(){
         return (c.targetX*dm.widthPixels).coerceIn(0f,(dm.widthPixels-1).toFloat()) to (c.targetY*dm.heightPixels).coerceIn(0f,(dm.heightPixels-1).toFloat())
     }
     private fun triggerDown(c:TouchComponent){
+        if(c.macroId!=null){
+            val macro=MacroRepository.get(this,c.macroId)
+            if(macro!=null && macro.triggerMode!="Key up") {
+                val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,macro.id)
+                try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)}catch(_:Throwable){}
+            }
+            return
+        }
         if(!ShizukuInputBridge.isReady())return
         val (x,y)=target(c);val key=c.id.hashCode();val now=SystemClock.uptimeMillis()
         when(c.trigger){
@@ -114,6 +122,18 @@ class TriggerOverlayService:Service(){
         }
     }
     private fun triggerUp(c:TouchComponent){
+        if(c.macroId!=null){
+            val macro=MacroRepository.get(this,c.macroId)
+            if(macro!=null){
+                if(macro.triggerMode=="Key up" || macro.triggerMode=="Down/up"){
+                    val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,macro.id)
+                    try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)}catch(_:Throwable){}
+                }else if(macro.triggerMode=="Loop while held"){
+                    try{startService(Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_STOP))}catch(_:Throwable){}
+                }
+            }
+            return
+        }
         val (x,y)=target(c);val key=c.id.hashCode();val held=active.remove(c.id)
         when(c.trigger){
             TouchTrigger.PRESS->{if(held!=null)ShizukuInputBridge.injectUp(key,x,y,held.downTime)}
