@@ -105,9 +105,9 @@ class CrosshairSettingsActivity:Activity(){
         panel.addView(colorRow)
         refreshColors(colorRow)
 
-        panel.addView(valueSlider("Size",5,500,size){size=it;save();if(isRunning())showCrosshair()})
-        panel.addView(valueSlider("Horizontal Offset",-100,100,x){x=it;save();if(isRunning())showCrosshair()})
-        panel.addView(valueSlider("Vertical Offset",-100,100,y){y=it;save();if(isRunning())showCrosshair()})
+        panel.addView(valueSlider("Size",5,500,size){size=it;save()})
+        panel.addView(valueSlider("Horizontal Offset",-100,100,x){x=it;save()})
+        panel.addView(valueSlider("Vertical Offset",-100,100,y){y=it;save()})
         panel.addView(View(this),LinearLayout.LayoutParams(-1,0,1f))
         panel.addView(Button(this).apply{
             text="CLOSE";isAllCaps=false;textSize=14f;setTextColor(orange)
@@ -137,19 +137,19 @@ class CrosshairSettingsActivity:Activity(){
         val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
         lateinit var seek:SeekBar
         fun update(v:Int){text.text="$label     $v.0";onChange(v)}
-        row.addView(valueButton("−"){seek.progress=(seek.progress-1).coerceAtLeast(0)},LinearLayout.LayoutParams(dp(42),dp(42)))
+        row.addView(valueButton("−"){seek.progress=(seek.progress-1).coerceAtLeast(0);if(isRunning())showCrosshair()},LinearLayout.LayoutParams(dp(42),dp(42)))
         seek=SeekBar(this).apply{
             this.max=max-min;progress=(value-min).coerceIn(0,this.max)
             progressTintList=android.content.res.ColorStateList.valueOf(white)
             thumbTintList=android.content.res.ColorStateList.valueOf(0xfffff1df.toInt())
             setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-                override fun onProgressChanged(s:SeekBar?,p:Int,from:Boolean){text.text="$label     ${p+min}.0";if(from)onChange(p+min)}
+                override fun onProgressChanged(s:SeekBar?,p:Int,from:Boolean){text.text="$label     ${p+min}.0";onChange(p+min)}
                 override fun onStartTrackingTouch(s:SeekBar?){}
-                override fun onStopTrackingTouch(s:SeekBar?){}
+                override fun onStopTrackingTouch(s:SeekBar?){if(isRunning())showCrosshair()}
             })
         }
         row.addView(seek,LinearLayout.LayoutParams(0,dp(42),1f))
-        row.addView(valueButton("+"){seek.progress=(seek.progress+1).coerceAtMost(seek.max)},LinearLayout.LayoutParams(dp(42),dp(42)))
+        row.addView(valueButton("+"){seek.progress=(seek.progress+1).coerceAtMost(seek.max);if(isRunning())showCrosshair()},LinearLayout.LayoutParams(dp(42),dp(42)))
         box.addView(row)
         return box
     }
