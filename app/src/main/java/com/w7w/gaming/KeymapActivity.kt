@@ -158,10 +158,10 @@ class KeymapActivity:Activity() {
         content.addView(close,LinearLayout.LayoutParams(dp(112),dp(44)).apply{gravity=Gravity.END;topMargin=dp(14)})
         dialog.setContentView(content)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.59f).toInt(),-1)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.60f).toInt(),-1)
         dialog.window?.setGravity(Gravity.END)
         dialog.show()
-        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.5f).toInt(),-1)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.60f).toInt(),-1)
         dialog.window?.setGravity(Gravity.END)
     }
     private fun settingSlider(parent:LinearLayout,title:String,min:Int,max:Int,value:Int):SeekBar{
