@@ -18,7 +18,7 @@
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <activity android:name=".KeymapSettingsActivity" android:exported="false" android:theme="@style/Theme.4W7W.TransparentEditor" />
         <activity android:name=".CrosshairSettingsActivity" android:exported="false" android:theme="@style/Theme.4W7W.TransparentEditor" />
-        <activity android:name=".SoundEffectActivity" android:exported="false" />
+        <activity android:name=".SoundEffectActivity" android:exported="false" android:theme="@style/Theme.4W7W.TransparentEditor" />
         <activity android:name=".KeymapActivity" android:exported="false" android:theme="@style/Theme.4W7W.TransparentEditor" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
