@@ -20,6 +20,10 @@ android {
         versionName = "0.3.0"
     }
 
+    buildFeatures {
+        aidl = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
