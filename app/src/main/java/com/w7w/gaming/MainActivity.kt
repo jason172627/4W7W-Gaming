@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private var style=1; private var color=0; private var size=50; private var offsetX=0; private var offsetY=0
     private lateinit var status:TextView
     private lateinit var shizukuStatus:TextView
+    private lateinit var floatingStatus:TextView
     private lateinit var choices:List<Button>
     private lateinit var colorButtons:List<Button>
     private val shizukuListener=Shizuku.OnRequestPermissionResultListener { code,result ->
@@ -83,6 +84,11 @@ class MainActivity : Activity() {
         body.addView(button("Enable crosshair",red){enable()})
         body.addView(button("Disable crosshair",panel){disable()})
 
+        section(body,"FLOATING GAME BALL","A small draggable shortcut that opens the game controls without covering the full screen.")
+        floatingStatus=TextView(this).apply{textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8))};body.addView(floatingStatus)
+        body.addView(button("Show floating ball",red){startFloatingBall()})
+        body.addView(button("Hide floating ball",panel){stopFloatingBall()})
+
         section(body,"SHIZUKU ACCESS","Permission connection only. No GG activation routine or device-tuning commands are used.")
         shizukuStatus=TextView(this).apply{textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8))};body.addView(shizukuStatus)
         body.addView(button("Connect / request Shizuku permission",panel){connectShizuku()})
@@ -138,6 +144,12 @@ class MainActivity : Activity() {
         prefs.edit().putBoolean("crosshair_running",true).apply();updateStatus()
     }
     private fun disable(){stopService(Intent(this,CrosshairOverlayService::class.java));prefs.edit().putBoolean("crosshair_running",false).apply();updateStatus()}
+    private fun startFloatingBall(){
+        if(!Settings.canDrawOverlays(this)){startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")));return}
+        val i=Intent(this,FloatingBallService::class.java)
+        try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i)else startService(i);if(::floatingStatus.isInitialized)floatingStatus.text="Floating ball active"}catch(e:Exception){if(::floatingStatus.isInitialized)floatingStatus.text="Could not start floating ball: ${e.javaClass.simpleName}"}
+    }
+    private fun stopFloatingBall(){stopService(Intent(this,FloatingBallService::class.java));if(::floatingStatus.isInitialized)floatingStatus.text="Floating ball stopped"}
     private fun isRunning()=prefs.getBoolean("crosshair_running",false)
     private fun connectShizuku(){
         try{
