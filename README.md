@@ -27,7 +27,7 @@ Macros can be shared/imported as 4W7W JSON. This is a local interchange format, 
 ## Keymap workflow
 
 - Add Component creates a paired Tap Location and Trigger Button.
-- The two controls can be positioned independently; the trigger control can be resized.
+- The two controls can be positioned independently; the trigger control can be resized. The editor can be locked to prevent accidental movement.
 - The component configuration panel exposes Press, Tap, Crazy Tap, Twice Tap and Release Tap, plus duration/interval controls.
 - A saved macro can be bound to an existing trigger from the Macro screen.
 - Keymap files can be shared/imported as JSON. Named local configurations can be created, renamed, deleted and switched in the editor. When enabled, a small in-game quick panel cycles between saved configurations. GG's remote share-code service and its exact quick-enable panel design are not reproduced.
