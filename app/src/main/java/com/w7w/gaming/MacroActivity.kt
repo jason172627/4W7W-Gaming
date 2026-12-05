@@ -144,10 +144,21 @@ class MacroActivity:Activity(){
                     textSize=11f;setTextColor(Color.WHITE);setPadding(dp(8),dp(8),dp(8),dp(8))
                     setBackgroundColor(if(index%2==0)0xff292929.toInt() else 0xff1c1c1c.toInt())
                     setOnClickListener{
-                        val time=EditText(this@MacroActivity).apply{inputType=android.text.InputType.TYPE_CLASS_NUMBER;setText(event.timeMs.toString())}
-                        AlertDialog.Builder(this@MacroActivity).setTitle("Edit event time (ms)").setView(time)
+                        val fields=LinearLayout(this@MacroActivity).apply{orientation=1;setPadding(dp(16),dp(6),dp(16),0)}
+                        val time=EditText(this@MacroActivity).apply{hint="Time (ms)";inputType=android.text.InputType.TYPE_CLASS_NUMBER;setText(event.timeMs.toString())}
+                        val x=EditText(this@MacroActivity).apply{hint="X position (%)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL;setText((event.x*100).toInt().toString())}
+                        val y=EditText(this@MacroActivity).apply{hint="Y position (%)";inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL;setText((event.y*100).toInt().toString())}
+                        fields.addView(time);fields.addView(x);fields.addView(y)
+                        AlertDialog.Builder(this@MacroActivity).setTitle("Edit macro event").setView(fields)
                             .setNegativeButton("Cancel",null).setNeutralButton("Delete"){_,_->working.removeAt(index);render()}
-                            .setPositiveButton("Save"){_,_->working[index]=event.copy(timeMs=(time.text.toString().toLongOrNull() ?: event.timeMs).coerceAtLeast(0));working.sortBy{it.timeMs};render()}.show()
+                            .setPositiveButton("Save"){_,_->
+                                working[index]=event.copy(
+                                    timeMs=(time.text.toString().toLongOrNull() ?: event.timeMs).coerceAtLeast(0),
+                                    x=((x.text.toString().toFloatOrNull() ?: event.x*100f)/100f).coerceIn(0f,1f),
+                                    y=((y.text.toString().toFloatOrNull() ?: event.y*100f)/100f).coerceIn(0f,1f)
+                                )
+                                working.sortBy{it.timeMs};render()
+                            }.show()
                     }
                 }
                 timeline.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(2)})
