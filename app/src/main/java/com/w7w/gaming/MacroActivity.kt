@@ -34,7 +34,8 @@ class MacroActivity:Activity(){
         })
         val actions=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
         actions.addView(actionButton("＋ Record"){startRecording()},LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(5)})
-        actions.addView(actionButton("Stop recording"){stopRecording()},LinearLayout.LayoutParams(0,dp(48),1f).apply{leftMargin=dp(5)})
+        actions.addView(actionButton("Stop recording"){stopRecording()},LinearLayout.LayoutParams(0,dp(48),1f).apply{leftMargin=dp(3);rightMargin=dp(3)})
+        actions.addView(actionButton("Stop playback"){stopPlayback()},LinearLayout.LayoutParams(0,dp(48),1f).apply{leftMargin=dp(3)})
         root.addView(actions,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(14)})
         loopBox=CheckBox(this).apply{text="Loop while playing";setTextColor(Color.WHITE);buttonTintList=android.content.res.ColorStateList.valueOf(orange)}
         root.addView(loopBox)
@@ -106,6 +107,11 @@ class MacroActivity:Activity(){
         try{startService(i)}catch(_:Throwable){}
         Toast.makeText(this,"Stopping and saving recording…",Toast.LENGTH_SHORT).show()
         window.decorView.postDelayed({refresh()},500)
+    }
+
+    private fun stopPlayback(){
+        try{startService(Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_STOP_PLAYBACK))}catch(_:Throwable){}
+        toast("Macro playback stopped")
     }
 
     private fun playSelected(){
