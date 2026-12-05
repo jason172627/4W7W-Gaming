@@ -91,29 +91,69 @@ class KeymapActivity:Activity() {
     private fun save(){KeymapRepository.save(this,items)}
     private fun settings(){
         if(items.isEmpty())return
-        val c=items[selected]
-        val content=LinearLayout(this).apply{orientation=1;setPadding(dp(20),dp(12),dp(20),dp(8));setBackgroundColor(orange)}
-        content.addView(TextView(this).apply{text="Configuration";textSize=18f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)})
-        content.addView(TextView(this).apply{text="Introduction";textSize=13f;setTextColor(Color.WHITE);setPadding(0,dp(14),0,dp(5))})
+        val current=items[selected]
+        val dialog=android.app.Dialog(this)
+        val content=LinearLayout(this).apply{orientation=1;setPadding(dp(20),dp(12),dp(20),dp(12));setBackgroundColor(orange)}
+        content.addView(TextView(this).apply{text="Configuration";textSize=18f;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setPadding(0,0,0,dp(10))})
+        content.addView(TextView(this).apply{text="Introduction";textSize=13f;setTextColor(Color.WHITE);setPadding(0,dp(8),0,dp(4))})
         content.addView(TextView(this).apply{text="Simulates screen touching with different types to choose from";textSize=11f;setTextColor(Color.WHITE)})
-        content.addView(TextView(this).apply{text="Types";textSize=12f;setTextColor(Color.WHITE);setPadding(0,dp(14),0,dp(5))})
+        content.addView(TextView(this).apply{text="Types";textSize=12f;setTextColor(Color.WHITE);setPadding(0,dp(14),0,dp(6))})
         val labels=listOf("Press","Tap","Crazy Tap","Twice Tap","Release Tap")
-        val group=android.widget.RadioGroup(this).apply{orientation=0}
-        val radios=labels.mapIndexed{index,label->android.widget.RadioButton(this).apply{text=label;textSize=10f;setTextColor(Color.WHITE);buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE);id=index+1;isChecked=c.trigger.ordinal==index}}
-        radios.forEach{group.addView(it)}
-        content.addView(group)
-        val duration=settingSlider(content,"Tap Duration(ms)",1,2000,c.tapDurationMs)
-        val interval=settingSlider(content,"Tap Interval(ms)",1,2000,c.tapIntervalMs)
-        interval.visibility=if(c.trigger==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
-        group.setOnCheckedChangeListener{_,id->
-            val type=TouchTrigger.values()[(id-1).coerceIn(0,4)]
-            items[selected]=items[selected].copy(trigger=type)
-            interval.visibility=if(type==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
+        val choices=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
+        val choiceViews=mutableListOf<TextView>()
+        var chosen=current.trigger
+        fun refreshChoices(){
+            choiceViews.forEachIndexed{index,v->
+                val active=TouchTrigger.values()[index]==chosen
+                v.setTextColor(if(active)orange else Color.WHITE)
+                v.background=GradientDrawable().apply{cornerRadius=dp(3).toFloat();setColor(if(active)Color.WHITE else Color.TRANSPARENT);setStroke(dp(1),Color.WHITE)}
+            }
         }
-        AlertDialog.Builder(this).setView(content).setPositiveButton("CLOSE"){_,_-> 
-            items[selected]=items[selected].copy(tapDurationMs=duration.progress.coerceAtLeast(1),tapIntervalMs=interval.progress.coerceAtLeast(1))
-            save();stage.invalidate()
-        }.show()
+        labels.forEachIndexed{index,label->
+            val v=TextView(this).apply{text=label;textSize=10f;gravity=Gravity.CENTER;setPadding(dp(4),dp(7),dp(4),dp(7));setOnClickListener{chosen=TouchTrigger.values()[index];refreshChoices();intervalBlock.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE}}
+            choiceViews.add(v);choices.addView(v,LinearLayout.LayoutParams(0,dp(34),1f))
+        }
+        content.addView(choices);refreshChoices()
+        fun addHelpRow(title:String,initial:Int):Pair<LinearLayout,SeekBar>{
+            val block=LinearLayout(this).apply{orientation=1}
+            val line=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL}
+            val value=TextView(this).apply{text=title+"   "+initial.toFloat();textSize=12f;setTextColor(Color.WHITE)}
+            line.addView(value,LinearLayout.LayoutParams(0,dp(26),1f))
+            line.addView(TextView(this).apply{text="?";textSize=12f;gravity=Gravity.CENTER;setTextColor(orange);background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(Color.WHITE)};setOnClickListener{android.widget.Toast.makeText(this@KeymapActivity,if(title.startsWith("Tap Duration"))"How long the simulated touch is held." else "Time between repeated simulated touches.",Toast.LENGTH_LONG).show()}},LinearLayout.LayoutParams(dp(22),dp(22)))
+            block.addView(line)
+            val controls=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER_VERTICAL}
+            val seek=SeekBar(this).apply{max=1999;progress=initial.coerceIn(1,2000)-1;progressTintList=android.content.res.ColorStateList.valueOf(Color.WHITE);thumbTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)}
+            val minus=TextView(this).apply{text="−";textSize=22f;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setOnClickListener{seek.progress=(seek.progress-10).coerceAtLeast(0)}}
+            val plus=TextView(this).apply{text="+";textSize=20f;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setOnClickListener{seek.progress=(seek.progress+10).coerceAtMost(seek.max)}}
+            controls.addView(minus,LinearLayout.LayoutParams(dp(30),dp(38)))
+            controls.addView(seek,LinearLayout.LayoutParams(0,dp(38),1f))
+            controls.addView(plus,LinearLayout.LayoutParams(dp(30),dp(38)))
+            block.addView(controls)
+            seek.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+                override fun onProgressChanged(s:SeekBar?,p:Int,from:Boolean){value.text=title+"   "+(p+1).toFloat()}
+                override fun onStartTrackingTouch(s:SeekBar?){}
+                override fun onStopTrackingTouch(s:SeekBar?){}
+            })
+            return block to seek
+        }
+        val (durationBlock,durationSeek)=addHelpRow("Tap Duration(ms)",current.tapDurationMs)
+        content.addView(durationBlock)
+        val (interval,intervalSeek)=addHelpRow("Tap Interval(ms)",current.tapIntervalMs)
+        val intervalBlock=interval
+        content.addView(intervalBlock)
+        intervalBlock.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
+        val close=TextView(this).apply{text="CLOSE";textSize=13f;gravity=Gravity.CENTER;setTextColor(orange);background=GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(Color.WHITE)};setPadding(dp(18),dp(10),dp(18),dp(10));setOnClickListener{
+            items[selected]=current.copy(trigger=chosen,tapDurationMs=durationSeek.progress+1,tapIntervalMs=intervalSeek.progress+1)
+            save();stage.invalidate();dialog.dismiss()
+        }}
+        content.addView(close,LinearLayout.LayoutParams(dp(112),dp(44)).apply{gravity=Gravity.END;topMargin=dp(14)})
+        dialog.setContentView(content)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.5f).toInt(),-1)
+        dialog.window?.setGravity(Gravity.END)
+        dialog.show()
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.5f).toInt(),-1)
+        dialog.window?.setGravity(Gravity.END)
     }
     private fun settingSlider(parent:LinearLayout,title:String,min:Int,max:Int,value:Int):SeekBar{
         parent.addView(TextView(this).apply{text=title+"   "+value.toFloat();textSize=12f;setTextColor(Color.WHITE);setPadding(0,dp(12),0,0)})
