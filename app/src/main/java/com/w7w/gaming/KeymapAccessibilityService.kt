@@ -38,7 +38,7 @@ class KeymapAccessibilityService : AccessibilityService() {
             val downTime=SystemClock.uptimeMillis()
             when(mapping.trigger) {
                 "press","long_press" -> {
-                    if(!ShizukuInputBridge.injectDown(point.x,point.y,downTime)) return false
+                    if(!ShizukuInputBridge.injectDown(event.keyCode,point.x,point.y,downTime)) return false
                     active[event.keyCode]=ActiveKey(mapping,downTime)
                 }
                 "up" -> active[event.keyCode]=ActiveKey(mapping,downTime)
@@ -62,7 +62,7 @@ class KeymapAccessibilityService : AccessibilityService() {
             val held=active.remove(event.keyCode) ?: return false
             val point=screenPoint(held.mapping)
             when(held.mapping.trigger) {
-                "press","long_press" -> ShizukuInputBridge.injectUp(point.x,point.y,held.downTime)
+                "press","long_press" -> ShizukuInputBridge.injectUp(event.keyCode,point.x,point.y,held.downTime)
                 "up","down_up" -> ShizukuInputBridge.injectTap(point.x,point.y)
                 "crazy_tap" -> stopRepeater(event.keyCode)
             }
@@ -110,7 +110,7 @@ class KeymapAccessibilityService : AccessibilityService() {
         active.forEach { (_,held) ->
             if(held.mapping.trigger=="press" || held.mapping.trigger=="long_press") {
                 val p=screenPoint(held.mapping)
-                ShizukuInputBridge.injectUp(p.x,p.y,held.downTime)
+                ShizukuInputBridge.injectUp(held.mapping.keyCode,p.x,p.y,held.downTime)
             }
         }
         repeaters.values.forEach{handler.removeCallbacks(it)}
