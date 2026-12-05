@@ -23,7 +23,6 @@ import kotlin.math.hypot
 class KeymapActivity:Activity() {
     private val items=mutableListOf<TouchComponent>()
     private var selected=0
-    private var placement=""
     private lateinit var stage:EditorStage
     private lateinit var panel:LinearLayout
     private val orange=0xfff47716.toInt()
@@ -58,14 +57,19 @@ class KeymapActivity:Activity() {
         layoutParams=LinearLayout.LayoutParams(0,-1,1f)
     }
     private fun addComponent(){
-        AlertDialog.Builder(this).setTitle("Add component")
-            .setItems(arrayOf("Tap Location","Trigger Area")){_,which->
-                items.add(TouchComponent())
-                selected=items.lastIndex
-                placement=if(which==0)"target" else "trigger"
-                stage.invalidate()
-                Toast.makeText(this,if(which==0)"Touch the game screen to place Tap Location" else "Touch the game screen to place Trigger Area",Toast.LENGTH_LONG).show()
-            }.show()
+        // GG adds one paired touch component: a Tap Location plus its Trigger Button.
+        // They belong to the same mapping and must never be created as separate items.
+        val offset=(items.size%4)*.06f
+        items.add(TouchComponent(
+            targetX=.25f,
+            targetY=(.42f+offset).coerceAtMost(.82f),
+            triggerX=.50f,
+            triggerY=(.55f+offset).coerceAtMost(.88f)
+        ))
+        selected=items.lastIndex
+        save()
+        stage.invalidate()
+        Toast.makeText(this,"Tap Location and Trigger Button added. Drag each control into position.",Toast.LENGTH_LONG).show()
     }
 
     private fun shareConfig(){
@@ -180,18 +184,15 @@ class KeymapActivity:Activity() {
                 p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=0xffff8b2b.toInt()
                 if(index==selected){p.alpha=175;canvas.drawLine(0f,ty,w,ty,p);canvas.drawLine(tx,0f,tx,h,p);p.alpha=255}
                 canvas.drawCircle(tx,ty,dp(17).toFloat(),p)
-                p.style=Paint.Style.FILL;p.textSize=dp(10).toFloat();canvas.drawText("Tap",tx-dp(12),ty-dp(22),p)
+                p.style=Paint.Style.FILL;p.textSize=dp(10).toFloat();canvas.drawText("Tap Location",tx-dp(34),ty-dp(22),p)
                 p.color=orange;p.alpha=165;canvas.drawCircle(gx,gy,radius,p);p.alpha=255
                 p.color=0xff416eff.toInt()
                 for(a in 0..3){val angle=a*Math.PI/2;canvas.drawCircle(gx+(kotlin.math.cos(angle)*radius).toFloat(),gy+(kotlin.math.sin(angle)*radius).toFloat(),dp(6).toFloat(),p)}
-                p.color=Color.WHITE;p.textSize=dp(12).toFloat();canvas.drawText("Trigger Area",gx-dp(32),gy+dp(4),p)
+                p.color=Color.WHITE;p.textSize=dp(12).toFloat();canvas.drawText("Trigger Button",gx-dp(43),gy+dp(4),p)
                 drawControl(canvas,gx+radius+dp(20),gy-radius-dp(14),"⚙",orange)
                 drawControl(canvas,gx-radius-dp(20),gy-radius-dp(14),"×",0xffef3340.toInt())
                 drawControl(canvas,tx+dp(38),ty-dp(12),"⚙",orange)
                 if(index==selected){p.color=orange;p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();canvas.drawCircle(tx,ty,dp(22).toFloat(),p)}
-            }
-            if(placement.isNotEmpty()){
-                p.color=Color.WHITE;p.textSize=dp(13).toFloat();canvas.drawText(if(placement=="target")"Place Tap Location" else "Place Trigger Area",dp(18).toFloat(),height-dp(24).toFloat(),p)
             }
         }
         private fun drawControl(canvas:Canvas,x:Float,y:Float,label:String,color:Int){
@@ -234,10 +235,6 @@ class KeymapActivity:Activity() {
                     invalidate();return true
                 }
                 MotionEvent.ACTION_UP->{
-                    if(placement.isNotEmpty()){
-                        items[selected]=if(placement=="target")c.copy(targetX=e.x/width,targetY=e.y/height) else c.copy(triggerX=e.x/width,triggerY=e.y/height)
-                        placement="";invalidate();return true
-                    }
                     when(dragMode){
                         "gear","targetGear"->settings()
                         "delete"->{items.removeAt(selected);selected=(selected-1).coerceAtLeast(0);save()}
