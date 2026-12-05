@@ -26,6 +26,7 @@ class KeymapActivity:Activity() {
     private lateinit var hint:TextView
     private lateinit var list:LinearLayout
     private var pendingMarker:TextView?=null
+    private val savedMarkers=mutableListOf<View>()
 
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,7 +54,7 @@ class KeymapActivity:Activity() {
         root.addView(top,FrameLayout.LayoutParams(-1,-2,Gravity.TOP))
         list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(8),dp(10),dp(8));background=panelBackground()}
         val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-        controls.addView(action("Clear all",false){mappings.clear();KeymapRepository.save(this@KeymapActivity,mappings);refreshList()})
+        controls.addView(action("Clear all",false){mappings.clear();KeymapRepository.save(this@KeymapActivity,mappings);refreshList();renderSavedMarkers()})
         controls.addView(action("Done",true){KeymapRepository.save(this@KeymapActivity,mappings);finish()})
         list.addView(controls)
         root.addView(list,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
@@ -78,6 +79,7 @@ class KeymapActivity:Activity() {
     }
 
     private fun renderSavedMarkers() {
+        savedMarkers.forEach { root.removeView(it) }; savedMarkers.clear()
         val prefs=getSharedPreferences("4w7w_settings",MODE_PRIVATE)
         if(!prefs.getBoolean("keymap_show_indicator",true)) return
         val palette=intArrayOf(Color.WHITE,0xFFFF3B30.toInt(),0xFF34C759.toInt(),0xFF00A8FF.toInt(),0xFFFFD60A.toInt())
@@ -86,6 +88,7 @@ class KeymapActivity:Activity() {
         mappings.forEach { mapping ->
             val marker=TextView(this).apply{text=KeymapRepository.keyName(mapping.keyCode);gravity=Gravity.CENTER;textSize=9f;setTextColor(if(color==Color.WHITE)Color.BLACK else Color.WHITE);background=markerBackground(color);this.alpha=alpha}
             root.addView(marker,1,FrameLayout.LayoutParams(dp(42),dp(30)).apply{leftMargin=(mapping.x*root.width-dp(21)).toInt();topMargin=(mapping.y*root.height-dp(15)).toInt()})
+            savedMarkers.add(marker)
         }
     }
 
@@ -103,7 +106,7 @@ class KeymapActivity:Activity() {
                 text=KeymapRepository.keyName(mapping.keyCode)+"  •  "+(mapping.x*100).toInt()+"%, "+(mapping.y*100).toInt()+"%"
                 textSize=11f;setTextColor(white)
             },LinearLayout.LayoutParams(0,dp(34),1f))
-            row.addView(action("×",false){mappings.remove(mapping);KeymapRepository.save(this@KeymapActivity,mappings);refreshList()})
+            row.addView(action("×",false){mappings.remove(mapping);KeymapRepository.save(this@KeymapActivity,mappings);refreshList();renderSavedMarkers()})
             list.addView(row)
         }
         if(mappings.isEmpty()) list.addView(TextView(this).apply{text="No keys mapped yet";textSize=11f;setTextColor(muted);setPadding(dp(4),dp(5),0,dp(5))})
