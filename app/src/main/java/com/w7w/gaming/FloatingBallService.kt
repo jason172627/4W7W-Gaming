@@ -152,6 +152,7 @@ class FloatingBallService : Service() {
         }
         addMenuRow(panel,"Crosshair") { toggleCrosshair() }
         addMenuRow(panel,"Keymap editor") { openKeymap() }
+        addMenuRow(panel,"Toggle keymap input") { toggleKeymap() }
         addMenuRow(panel,"Macro") { notReady("Macro") }
         addMenuRow(panel,"Sound / EQ") { notReady("Sound / EQ") }
         addMenuRow(panel,"Open 4W7W") { openApp() }
@@ -208,6 +209,14 @@ class FloatingBallService : Service() {
                 Toast.makeText(this, "Crosshair on", Toast.LENGTH_SHORT).show()
             } catch (_: Exception) { Toast.makeText(this, "Open 4W7W to enable overlay permission", Toast.LENGTH_LONG).show() }
         }
+        collapseMenu()
+    }
+
+    private fun toggleKeymap() {
+        val prefs=getSharedPreferences(PREFS,MODE_PRIVATE)
+        val enabled=!prefs.getBoolean("keymap_enabled",true)
+        prefs.edit().putBoolean("keymap_enabled",enabled).apply()
+        Toast.makeText(this,if(enabled) "Keymap input enabled" else "Keymap input disabled",Toast.LENGTH_SHORT).show()
         collapseMenu()
     }
 
