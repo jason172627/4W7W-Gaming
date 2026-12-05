@@ -14,7 +14,10 @@ class KeymapAccessibilityService : AccessibilityService() {
         ShizukuInputBridge.bind(this) { }
     }
     override fun onKeyEvent(event:KeyEvent):Boolean {
-        if(!getSharedPreferences("4w7w_settings",MODE_PRIVATE).getBoolean("keymap_enabled",true)) return false
+        val prefs=getSharedPreferences("4w7w_settings",MODE_PRIVATE)
+        if(!prefs.getBoolean("keymap_enabled",true)) return false
+        val target=prefs.getString("target_game_package","com.tencent.ig") ?: "com.tencent.ig"
+        if(rootInActiveWindow?.packageName?.toString()!=target) return false
         if(!ShizukuInputBridge.isReady()) return false
         val mapping=KeymapRepository.all(this).firstOrNull { it.keyCode==event.keyCode } ?: return false
         if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0) {
