@@ -1,0 +1,127 @@
+package com.w7w.gaming
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+
+class MacroActivity:Activity(){
+    private val orange=0xffff7518.toInt()
+    private lateinit var list:LinearLayout
+    private var selectedId:String?=null
+    private var loopBox:CheckBox?=null
+
+    override fun onCreate(savedInstanceState:Bundle?){
+        super.onCreate(savedInstanceState)
+        window.statusBarColor=Color.BLACK
+        window.navigationBarColor=Color.BLACK
+        val root=LinearLayout(this).apply{orientation=1;setBackgroundColor(Color.BLACK);setPadding(dp(14),dp(12),dp(14),dp(12))}
+        root.addView(TextView(this).apply{text="Macro";textSize=22f;setTextColor(Color.WHITE);gravity=Gravity.CENTER;setPadding(0,0,0,dp(12))})
+        root.addView(TextView(this).apply{
+            text="Record real touch gestures, save them, then replay or loop a selected macro."
+            textSize=12f;setTextColor(0xffbdbdbd.toInt());gravity=Gravity.CENTER
+        })
+        val actions=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
+        actions.addView(actionButton("＋ Record"){startRecording()},LinearLayout.LayoutParams(0,dp(48),1f).apply{rightMargin=dp(5)})
+        actions.addView(actionButton("Stop recording"){stopRecording()},LinearLayout.LayoutParams(0,dp(48),1f).apply{leftMargin=dp(5)})
+        root.addView(actions,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(14)})
+        loopBox=CheckBox(this).apply{text="Loop while playing";setTextColor(Color.WHITE);buttonTintList=android.content.res.ColorStateList.valueOf(orange)}
+        root.addView(loopBox)
+        root.addView(TextView(this).apply{text="Macro library";textSize=16f;setTextColor(Color.WHITE);setPadding(0,dp(10),0,dp(8))})
+        val scroll=ScrollView(this)
+        list=LinearLayout(this).apply{orientation=1}
+        scroll.addView(list)
+        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        val bottom=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
+        bottom.addView(actionButton("Play"){playSelected()},LinearLayout.LayoutParams(0,dp(46),1f).apply{rightMargin=dp(4)})
+        bottom.addView(actionButton("Edit / Rename"){renameSelected()},LinearLayout.LayoutParams(0,dp(46),1f).apply{leftMargin=dp(4);rightMargin=dp(4)})
+        bottom.addView(actionButton("Delete"){deleteSelected()},LinearLayout.LayoutParams(0,dp(46),1f).apply{leftMargin=dp(4)})
+        root.addView(bottom,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
+        setContentView(root)
+        refresh()
+    }
+
+    override fun onResume(){super.onResume();refresh()}
+
+    private fun refresh(){
+        list.removeAllViews()
+        val macros=MacroRepository.all(this)
+        if(macros.isEmpty()){
+            list.addView(TextView(this).apply{text="No macros yet. Tap Record to capture a gesture sequence.";textSize=13f;setTextColor(0xffaaaaaa.toInt());gravity=Gravity.CENTER;setPadding(dp(12),dp(28),dp(12),dp(28))})
+            selectedId=null
+            return
+        }
+        if(macros.none{it.id==selectedId})selectedId=macros.first().id
+        macros.forEach{macro->
+            val selected=macro.id==selectedId
+            val card=LinearLayout(this).apply{
+                orientation=1;setPadding(dp(12),dp(10),dp(12),dp(10))
+                background=GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(if(selected)0xff382113.toInt() else 0xff191919.toInt());setStroke(dp(1),if(selected)orange else 0xff454545.toInt())}
+                setOnClickListener{selectedId=macro.id;refresh()}
+            }
+            card.addView(TextView(this).apply{text=macro.name;textSize=15f;setTextColor(Color.WHITE)})
+            card.addView(TextView(this).apply{text=macro.events.size.toString()+" actions  •  "+macro.durationMs+" ms";textSize=11f;setTextColor(0xffbdbdbd.toInt());setPadding(0,dp(4),0,0)})
+            list.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})
+        }
+    }
+
+    private fun startRecording(){
+        val edit=EditText(this).apply{hint="Macro name";setText("Macro "+(MacroRepository.all(this@MacroActivity).size+1))}
+        AlertDialog.Builder(this).setTitle("New macro").setView(edit)
+            .setNegativeButton("Cancel",null).setPositiveButton("Record"){_,_->
+                val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_RECORD).putExtra(MacroEngineService.EXTRA_NAME,edit.text.toString())
+                try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)
+                    Toast.makeText(this,"Recording starts over the game. Stop it from the 4W7W notification.",Toast.LENGTH_LONG).show()
+                }catch(_:Throwable){Toast.makeText(this,"Could not start macro recorder",Toast.LENGTH_LONG).show()}
+            }.show()
+    }
+
+    private fun stopRecording(){
+        val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_STOP_RECORD)
+        try{startService(i)}catch(_:Throwable){}
+        Toast.makeText(this,"Stopping and saving recording…",Toast.LENGTH_SHORT).show()
+        window.decorView.postDelayed({refresh()},500)
+    }
+
+    private fun playSelected(){
+        val id=selectedId ?: return toast("Select a macro first")
+        val macro=MacroRepository.get(this,id) ?: return toast("Macro not found")
+        val updated=macro.copy(loop=loopBox?.isChecked==true)
+        MacroRepository.save(this,updated)
+        val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,id)
+        try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i);toast(if(updated.loop)"Macro loop started" else "Macro playback started")}
+        catch(_:Throwable){toast("Could not start macro playback")}
+    }
+
+    private fun renameSelected(){
+        val id=selectedId ?: return toast("Select a macro first")
+        val macro=MacroRepository.get(this,id) ?: return
+        val edit=EditText(this).apply{setText(macro.name);setSelection(text.length)}
+        AlertDialog.Builder(this).setTitle("Rename macro").setView(edit)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save"){_,_->MacroRepository.rename(this,id,edit.text.toString());refresh()}.show()
+    }
+
+    private fun deleteSelected(){
+        val id=selectedId ?: return toast("Select a macro first")
+        AlertDialog.Builder(this).setTitle("Delete macro?").setMessage("This removes the selected macro from this device.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->MacroRepository.delete(this,id);selectedId=null;refresh()}.show()
+    }
+
+    private fun actionButton(label:String,action:()->Unit)=Button(this).apply{
+        text=label;isAllCaps=false;textSize=12f;setTextColor(Color.WHITE)
+        background=GradientDrawable().apply{cornerRadius=dp(7).toFloat();setColor(orange)}
+        setOnClickListener{action()}
+    }
+    private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_SHORT).show()
+    private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
+}
