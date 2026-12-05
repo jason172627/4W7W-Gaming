@@ -147,7 +147,7 @@ class FloatingBallService : Service() {
             editKeymap = { openKeymap() },
             keymapSettings = { openKeymapSettings() },
             macro = { notReady("Macro"); collapseMenu() },
-            crosshair = { toggleCrosshair() },
+            crosshair = { openCrosshairSettings() },
             soundEffect = { openSoundSettings() },
             toggleKeymap = { toggleKeymap() }
         ))
@@ -194,7 +194,7 @@ class FloatingBallService : Service() {
                 putExtra(CrosshairOverlayService.STYLE, prefs.getInt("crosshair_style",1))
                 val colors = intArrayOf(Color.WHITE,Color.BLACK,0xFFFF3B30.toInt(),0xFF34C759.toInt(),0xFFBB86FC.toInt(),0xFFFFE08A.toInt(),0xFFFFA500.toInt(),0xFF00FFFF.toInt())
                 putExtra(CrosshairOverlayService.COLOR, colors[prefs.getInt("crosshair_color",0).coerceIn(0,7)])
-                putExtra(CrosshairOverlayService.SIZE, prefs.getInt("crosshair_size",50))
+                putExtra(CrosshairOverlayService.SIZE, prefs.getInt("crosshair_size",30))
                 putExtra(CrosshairOverlayService.OFFSET_X, prefs.getInt("crosshair_x",0))
                 putExtra(CrosshairOverlayService.OFFSET_Y, prefs.getInt("crosshair_y",0))
             }
