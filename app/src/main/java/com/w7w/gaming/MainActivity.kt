@@ -30,7 +30,7 @@ class MainActivity : Activity() {
     private fun buildScreen(): View {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(background)
+            setBackgroundColor(this@MainActivity.background)
             setPadding(dp(20), dp(28), dp(20), dp(24))
         }
 
