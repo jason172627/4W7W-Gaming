@@ -50,6 +50,28 @@ The backup layout also contains older controls (including hide-when-aiming and s
 
 The project now includes the official Shizuku API/provider and a permission-connection screen. At this stage it only checks the Shizuku binder and requests app permission. It does not start a UserService or execute shell commands yet. Any future service must be limited to input operations genuinely needed by keymap/macro features; GG's activation routine remains excluded.
 
+
+## Additional keymap and macro behavior recovered from resources
+
+The supplied APK's resource strings confirm more than the earlier layout-only map:
+
+### Keymap structure and controls
+- Keymaps support named sub-configurations. The reference help text says components in different sub-configurations are separated and can be switched while playing from the in-game panel.
+- The editor supports adding components, creating/renaming/deleting sub-configurations, saving, importing and sharing keymaps by share code, plus locking/unlocking and resetting the editor panel.
+- Component families include normal touch, swipe touch, joystick, scroll, macro, and trigger-group components.
+- Normal touch component trigger types include Tap, Press, Up Trigger, Down/Up, Long Press, and Crazy Tap. The resource strings describe Press as holding a touch while the binding key is down, Up Trigger as tapping on key release, and Down/Up as triggering on both key press and release.
+- Trigger-group settings expose trigger key selection, trigger mode, and options for touch, touch plus volume button, volume button only, volume up, and volume down. The reference also exposes a block-original-touch setting.
+- Keymap settings include indicator visibility, indicator color, and indicator alpha. A joystick radius setting is also described.
+
+### Macro behavior
+- Macro library supports create, rename, delete, import by share code, share by code, select, edit, and bind to a keymap component.
+- The recorder UI includes a recording state, cancel/end actions, and a save panel with macro name.
+- Macro operations include tap, swipe, finger add, multi-move, and Crazy Tap; the editor has a timeline, zoom, total duration, and a time-block editor.
+- Macro trigger modes are Key down, Key up, Loop while held, and Down/up. A terminate hotkey is described.
+- The macro help says a macro is added to a keymap through Add component, then selected and positioned as a trigger point.
+
+These are source-resource descriptions, not proof that every operation has been reimplemented. They are now the target checklist for the independent implementation. Exact injection timing and device-specific compatibility still require runtime testing.
+
 ## Important reverse-engineering limitation
 
 Class names and XML layouts do not reveal every event handler, trigger state machine, persistence format, macro timing rule, input injection behavior, or sound processing path. The relevant workflows still need method-level analysis and/or runtime observation. Do not infer missing behavior from layout names alone.
