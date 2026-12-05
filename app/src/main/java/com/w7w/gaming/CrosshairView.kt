@@ -42,18 +42,11 @@ class CrosshairView(
             canvas.drawCircle(cx,cy,radius*u,stroke)
         }
         fun dot(radius: Float) { canvas.drawCircle(cx,cy,radius*u,fill) }
+        // Order matches GG Game Space's selector: Dot, Square Cross,
+        // Circle Cross, Circle, Cross, Dot Only.
         when (style.coerceIn(1,6)) {
-            1 -> ring(9f) // Circle
-            2 -> { // Circle Cross
-                ring(6f)
-                line(0f,-10f,0f,-7.2f); line(0f,7.2f,0f,10f)
-                line(-10f,0f,-7.2f,0f); line(7.2f,0f,10f,0f)
-            }
-            3 -> { // Cross
-                line(0f,-10f,0f,-2.2f); line(0f,2.2f,0f,10f)
-                line(-10f,0f,-2.2f,0f); line(2.2f,0f,10f,0f)
-            }
-            4 -> { // Square Cross
+            1 -> ring(2.2f) // Dot
+            2 -> { // Square Cross
                 line(-10f,-5f,-10f,-10f); line(-10f,-10f,-5f,-10f)
                 line(10f,-5f,10f,-10f); line(10f,-10f,5f,-10f)
                 line(-10f,5f,-10f,10f); line(-10f,10f,-5f,10f)
@@ -61,7 +54,16 @@ class CrosshairView(
                 line(0f,-3f,0f,-1.5f); line(0f,1.5f,0f,3f)
                 line(-3f,0f,-1.5f,0f); line(1.5f,0f,3f,0f)
             }
-            5 -> ring(2.2f) // Dot
+            3 -> { // Circle Cross
+                ring(6f)
+                line(0f,-10f,0f,-7.2f); line(0f,7.2f,0f,10f)
+                line(-10f,0f,-7.2f,0f); line(7.2f,0f,10f,0f)
+            }
+            4 -> ring(9f) // Circle
+            5 -> { // Cross
+                line(0f,-10f,0f,-2.2f); line(0f,2.2f,0f,10f)
+                line(-10f,0f,-2.2f,0f); line(2.2f,0f,10f,0f)
+            }
             6 -> dot(2f) // Dot Only
         }
     }
