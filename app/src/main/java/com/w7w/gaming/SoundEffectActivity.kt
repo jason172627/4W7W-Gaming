@@ -65,6 +65,7 @@ class SoundEffectActivity:Activity() {
         },LinearLayout.LayoutParams(dp(150),dp(46)).apply{gravity=Gravity.END;topMargin=dp(12)})
         root.addView(panel,FrameLayout.LayoutParams((resources.displayMetrics.widthPixels*.575f).toInt(),-1,Gravity.END))
         setContentView(root)
+        if(power.isChecked)SoundEffectController.setEnabled(this,true)
         renderBands()
     }
 
