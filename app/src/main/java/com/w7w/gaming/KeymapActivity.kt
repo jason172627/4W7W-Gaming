@@ -39,7 +39,7 @@ class KeymapActivity:Activity() {
         window.decorView.systemUiVisibility=(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         root=FrameLayout(this).apply{setBackgroundColor(0x66000000)}
         root.setOnTouchListener { _,event ->
-            if(event.action==MotionEvent.ACTION_UP) {
+            if(event.action==MotionEvent.ACTION_UP && event.y>dp(92) && event.y<root.height-list.height) {
                 val x=(event.x/root.width).coerceIn(0f,1f)
                 val y=(event.y/root.height).coerceIn(0f,1f)
                 pendingMarker?.let { root.removeView(it) }
