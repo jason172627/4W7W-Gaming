@@ -146,7 +146,7 @@ class FloatingBallService : Service() {
             close = { collapseMenu() },
             editKeymap = { openKeymap() },
             keymapSettings = { openKeymapSettings() },
-            macro = { notReady("Macro"); collapseMenu() },
+            macro = { openMacro() },
             crosshair = { openCrosshairSettings() },
             soundEffect = { openSoundSettings() },
             toggleKeymap = { toggleKeymap() }
@@ -204,6 +204,11 @@ class FloatingBallService : Service() {
                 Toast.makeText(this, "Crosshair on", Toast.LENGTH_SHORT).show()
             } catch (_: Exception) { Toast.makeText(this, "Open 4W7W to enable overlay permission", Toast.LENGTH_LONG).show() }
         }
+        collapseMenu()
+    }
+
+    private fun openMacro() {
+        startActivity(Intent(this,MacroActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         collapseMenu()
     }
 
