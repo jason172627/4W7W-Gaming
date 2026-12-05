@@ -18,7 +18,8 @@ data class TouchComponent(
     val triggerRadius:Float=.075f,
     val trigger:TouchTrigger=TouchTrigger.TAP,
     val tapDurationMs:Int=150,
-    val tapIntervalMs:Int=150
+    val tapIntervalMs:Int=150,
+    val macroId:String?=null
 )
 
 object KeymapRepository {
@@ -39,7 +40,8 @@ object KeymapRepository {
                     triggerRadius=o.optDouble("r",.075).toFloat().coerceIn(.025f,.25f),
                     trigger=TouchTrigger.from(o.optString("type","TAP")),
                     tapDurationMs=o.optInt("duration",150).coerceIn(1,2000),
-                    tapIntervalMs=o.optInt("interval",150).coerceIn(1,2000)
+                    tapIntervalMs=o.optInt("interval",150).coerceIn(1,2000),
+                    macroId=o.optString("macroId","").ifBlank{null}
                 )
             }
         } catch (_:Throwable) { emptyList() }
@@ -49,7 +51,7 @@ object KeymapRepository {
         items.forEach { c -> a.put(JSONObject()
             .put("id",c.id).put("tx",c.targetX.toDouble()).put("ty",c.targetY.toDouble())
             .put("gx",c.triggerX.toDouble()).put("gy",c.triggerY.toDouble()).put("r",c.triggerRadius.toDouble())
-            .put("type",c.trigger.name).put("duration",c.tapDurationMs).put("interval",c.tapIntervalMs)) }
+            .put("type",c.trigger.name).put("duration",c.tapDurationMs).put("interval",c.tapIntervalMs).put("macroId",c.macroId ?: "")) }
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,a.toString()).apply()
     }
     fun exportJson(context:Context):String =
