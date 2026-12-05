@@ -1,7 +1,6 @@
 package com.w7w.gaming
 
 import android.os.SystemClock
-import android.os.Parcel
 import android.view.InputDevice
 import android.view.InputEvent
 import android.view.MotionEvent
@@ -48,10 +47,7 @@ class InputUserService : IInputBridge.Stub() {
         }
     }
 
-    override fun onTransact(code:Int, data:Parcel?, reply:Parcel?, flags:Int):Boolean {
-        if(code==16777115) { System.exit(0); return true }
-        return super.onTransact(code,data,reply,flags)
-    }
+    override fun destroy() { System.exit(0) }
 
     companion object {
         private const val INJECT_WAIT = 2
