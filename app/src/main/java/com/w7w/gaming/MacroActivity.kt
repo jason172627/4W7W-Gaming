@@ -159,6 +159,10 @@ class MacroActivity:Activity(){
         add.addView(actionButton("Add Swipe"){addOperation(working,"swipe");render()},LinearLayout.LayoutParams(0,dp(42),1f).apply{leftMargin=dp(3)})
         add.addView(actionButton("Crazy Tap"){addOperation(working,"crazy");render()},LinearLayout.LayoutParams(0,dp(42),1f).apply{leftMargin=dp(3)})
         content.addView(add)
+        val multi=LinearLayout(this).apply{orientation=0}
+        multi.addView(actionButton("Finger Add"){addOperation(working,"finger");render()},LinearLayout.LayoutParams(0,dp(42),1f).apply{rightMargin=dp(3)})
+        multi.addView(actionButton("Multi-move"){addOperation(working,"multi");render()},LinearLayout.LayoutParams(0,dp(42),1f).apply{leftMargin=dp(3)})
+        content.addView(multi)
         AlertDialog.Builder(this).setTitle("Macro timeline").setView(content)
             .setNegativeButton("Cancel",null).setPositiveButton("Save"){_,_->
                 MacroRepository.save(this,original.copy(name=name.text.toString().trim().ifBlank{original.name},events=working.sortedBy{it.timeMs}))
@@ -172,6 +176,20 @@ class MacroActivity:Activity(){
         when(kind){
             "tap"->{events.add(MacroEvent(start,MacroEventType.DOWN,0,x,y));events.add(MacroEvent(start+60,MacroEventType.UP,0,x,y))}
             "swipe"->{events.add(MacroEvent(start,MacroEventType.DOWN,0,.35f,.5f));events.add(MacroEvent(start+180,MacroEventType.MOVE,0,.65f,.5f));events.add(MacroEvent(start+220,MacroEventType.UP,0,.65f,.5f))}
+            "finger"->{
+                events.add(MacroEvent(start,MacroEventType.DOWN,0,.42f,.5f))
+                events.add(MacroEvent(start+100,MacroEventType.DOWN,1,.58f,.5f))
+                events.add(MacroEvent(start+240,MacroEventType.UP,1,.58f,.5f))
+                events.add(MacroEvent(start+280,MacroEventType.UP,0,.42f,.5f))
+            }
+            "multi"->{
+                events.add(MacroEvent(start,MacroEventType.DOWN,0,.30f,.5f))
+                events.add(MacroEvent(start+30,MacroEventType.DOWN,1,.70f,.5f))
+                events.add(MacroEvent(start+150,MacroEventType.MOVE,0,.40f,.40f))
+                events.add(MacroEvent(start+150,MacroEventType.MOVE,1,.60f,.60f))
+                events.add(MacroEvent(start+220,MacroEventType.UP,1,.60f,.60f))
+                events.add(MacroEvent(start+250,MacroEventType.UP,0,.40f,.40f))
+            }
             else->{for(n in 0..4){val t=start+n*140L;events.add(MacroEvent(t,MacroEventType.DOWN,0,x,y));events.add(MacroEvent(t+45,MacroEventType.UP,0,x,y))}}
         }
     }
