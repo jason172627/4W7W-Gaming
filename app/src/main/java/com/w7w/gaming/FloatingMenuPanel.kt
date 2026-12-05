@@ -30,8 +30,8 @@ class FloatingMenuPanel(context: Context, actions: Actions) : FrameLayout(contex
         val toggleKeymap: () -> Unit
     )
 
-    private val density = resources.displayMetrics.density
-    private fun dp(v: Int) = (v * density).toInt()
+    private val scale = resources.displayMetrics.heightPixels / 720f
+    private fun dp(v: Int) = (v * scale).toInt()
 
     init {
         addView(MenuBackdrop(context), LayoutParams(-1, -1))
