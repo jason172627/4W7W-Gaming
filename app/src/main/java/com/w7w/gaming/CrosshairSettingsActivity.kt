@@ -56,6 +56,8 @@ class CrosshairSettingsActivity:Activity(){
         val enabled=Switch(this).apply{
             text="Show Crosshair";textSize=14f;setTextColor(white)
             isChecked=prefs.getBoolean("crosshair_running",false)
+            thumbTintList=android.content.res.ColorStateList.valueOf(Color.WHITE)
+            trackTintList=android.content.res.ColorStateList.valueOf(0xffa94b12.toInt())
             setPadding(0,dp(8),0,dp(8))
             setOnCheckedChangeListener{_,checked->if(checked)showCrosshair() else stopCrosshair()}
         }
