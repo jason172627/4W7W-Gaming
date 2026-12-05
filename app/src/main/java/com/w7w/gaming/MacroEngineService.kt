@@ -33,6 +33,7 @@ class MacroEngineService:Service() {
     private var playing=false
     private var loop=false
     private var playbackTasks=mutableListOf<Runnable>()
+    private val activePlayback=mutableMapOf<Int,Long>()
     private val permissionListener=Shizuku.OnRequestPermissionResultListener{request,result->
         if(request==REQUEST && result==PackageManager.PERMISSION_GRANTED)ShizukuInputBridge.bind(this){ready->
             if(ready && recording)showCaptureOverlay()
@@ -57,7 +58,7 @@ class MacroEngineService:Service() {
             ACTION_RECORD->beginRecording(intent.getStringExtra(EXTRA_NAME) ?: "Macro")
             ACTION_STOP_RECORD->finishRecording()
             ACTION_STOP_PLAYBACK->stopPlaybackAndService()
-            ACTION_PLAY->play(intent.getStringExtra(EXTRA_ID) ?: "")
+            ACTION_PLAY->play(intent.getStringExtra(EXTRA_ID) ?: "",intent.getBooleanExtra(EXTRA_LOOP,false))
             ACTION_STOP->stopEverything()
         }
         return START_NOT_STICKY
@@ -169,14 +170,14 @@ class MacroEngineService:Service() {
         if(!playing)stopSelf()
     }
 
-    private fun play(id:String) {
+    private fun play(id:String,forceLoop:Boolean) {
         val macro=MacroRepository.get(this,id)
         if(macro==null || macro.events.isEmpty()){
             Toast.makeText(this,"Macro is empty or missing",Toast.LENGTH_SHORT).show();return
         }
         ensureBridge{
             stopPlayback()
-            loop=macro.loop
+            loop=forceLoop
             playing=true
             runPlayback(macro)
         }
@@ -185,7 +186,6 @@ class MacroEngineService:Service() {
     private fun runPlayback(macro:GameMacro) {
         if(!playing)return
         val dm=resources.displayMetrics
-        val downs=mutableMapOf<Int,Long>()
         macro.events.forEach{event->
             val task=Runnable{
                 if(!playing)return@Runnable
@@ -193,9 +193,9 @@ class MacroEngineService:Service() {
                 val x=event.x*dm.widthPixels
                 val y=event.y*dm.heightPixels
                 when(event.type){
-                    MacroEventType.DOWN->{val t=SystemClock.uptimeMillis();if(ShizukuInputBridge.injectDown(key,x,y,t))downs[event.pointer]=t}
+                    MacroEventType.DOWN->{val t=SystemClock.uptimeMillis();if(ShizukuInputBridge.injectDown(key,x,y,t))activePlayback[event.pointer]=t}
                     MacroEventType.MOVE->ShizukuInputBridge.injectMove(key,x,y)
-                    MacroEventType.UP->{val t=downs.remove(event.pointer);if(t!=null)ShizukuInputBridge.injectUp(key,x,y,t)}
+                    MacroEventType.UP->{val t=activePlayback.remove(event.pointer);if(t!=null)ShizukuInputBridge.injectUp(key,x,y,t)}
                 }
             }
             playbackTasks.add(task)
@@ -203,8 +203,9 @@ class MacroEngineService:Service() {
         }
         val end=Runnable{
             if(!playing)return@Runnable
-            downs.toMap().forEach{(pointer,time)->ShizukuInputBridge.injectUp(KEY_BASE+pointer,0f,0f,time)}
-            if(loop)runPlayback(macro) else {playing=false;stopSelf()}
+            activePlayback.toMap().forEach{(pointer,time)->ShizukuInputBridge.injectUp(KEY_BASE+pointer,0f,0f,time)}
+            activePlayback.clear()
+            if(loop){playbackTasks.clear();runPlayback(macro)} else {playing=false;stopSelf()}
         }
         playbackTasks.add(end)
         handler.postDelayed(end,macro.durationMs+40L)
@@ -213,6 +214,8 @@ class MacroEngineService:Service() {
     private fun stopPlayback(){
         playbackTasks.forEach{handler.removeCallbacks(it)}
         playbackTasks.clear()
+        activePlayback.toMap().forEach{(pointer,time)->ShizukuInputBridge.injectUp(KEY_BASE+pointer,0f,0f,time)}
+        activePlayback.clear()
         playing=false
     }
 
@@ -249,6 +252,7 @@ class MacroEngineService:Service() {
         const val ACTION_SAVED="com.w7w.gaming.MACRO_SAVED"
         const val EXTRA_NAME="macro_name"
         const val EXTRA_ID="macro_id"
+        const val EXTRA_LOOP="macro_loop"
         private const val CHANNEL="macro_engine"
         private const val ID=4112
         private const val REQUEST=412
