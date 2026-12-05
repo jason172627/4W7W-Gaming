@@ -56,7 +56,7 @@ class MacroActivity:Activity(){
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         val bottom=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
         bottom.addView(actionButton("Play"){playSelected()},LinearLayout.LayoutParams(0,dp(46),1f).apply{rightMargin=dp(4)})
-        bottom.addView(actionButton("Edit / Rename"){renameSelected()},LinearLayout.LayoutParams(0,dp(46),1f).apply{leftMargin=dp(4);rightMargin=dp(4)})
+        bottom.addView(actionButton("Edit Macro"){editSelected()},LinearLayout.LayoutParams(0,dp(46),1f).apply{leftMargin=dp(4);rightMargin=dp(4)})
         bottom.addView(actionButton("Delete"){deleteSelected()},LinearLayout.LayoutParams(0,dp(46),1f).apply{leftMargin=dp(4)})
         root.addView(bottom,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)})
         setContentView(root)
@@ -74,7 +74,9 @@ class MacroActivity:Activity(){
             return
         }
         if(macros.none{it.id==selectedId})selectedId=macros.first().id
-        modeButton.text="Trigger mode: "+(macros.firstOrNull{it.id==selectedId}?.triggerMode ?: "Key down")
+        val selectedMacro=macros.firstOrNull{it.id==selectedId}
+        modeButton.text="Trigger mode: "+(selectedMacro?.triggerMode ?: "Key down")
+        loopBox?.isChecked=selectedMacro?.loop==true
         macros.forEach{macro->
             val selected=macro.id==selectedId
             val card=LinearLayout(this).apply{
@@ -114,6 +116,57 @@ class MacroActivity:Activity(){
         val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,id)
         try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i);toast(if(updated.loop)"Macro loop started" else "Macro playback started")}
         catch(_:Throwable){toast("Could not start macro playback")}
+    }
+
+
+    private fun editSelected(){
+        val id=selectedId ?: return toast("Select a macro first")
+        val original=MacroRepository.get(this,id) ?: return
+        val name=EditText(this).apply{setText(original.name);setSelection(text.length);hint="Macro name"}
+        val working=original.events.toMutableList()
+        val content=LinearLayout(this).apply{orientation=1;setPadding(dp(12),dp(8),dp(12),dp(8))}
+        content.addView(name)
+        val timeline=LinearLayout(this).apply{orientation=1}
+        val scroll=ScrollView(this).apply{addView(timeline)}
+        content.addView(scroll,LinearLayout.LayoutParams(-1,dp(260)))
+        fun render(){
+            timeline.removeAllViews()
+            working.forEachIndexed{index,event->
+                val row=TextView(this).apply{
+                    text=index.toString()+" • "+event.type.name+" • "+event.timeMs+" ms • P"+event.pointer+" • "+(event.x*100).toInt()+","+(event.y*100).toInt()+"%"
+                    textSize=11f;setTextColor(Color.WHITE);setPadding(dp(8),dp(8),dp(8),dp(8))
+                    setBackgroundColor(if(index%2==0)0xff292929.toInt() else 0xff1c1c1c.toInt())
+                    setOnClickListener{
+                        val time=EditText(this@MacroActivity).apply{inputType=android.text.InputType.TYPE_CLASS_NUMBER;setText(event.timeMs.toString())}
+                        AlertDialog.Builder(this@MacroActivity).setTitle("Edit event time (ms)").setView(time)
+                            .setNegativeButton("Cancel",null).setNeutralButton("Delete"){_,_->working.removeAt(index);render()}
+                            .setPositiveButton("Save"){_,_->working[index]=event.copy(timeMs=(time.text.toString().toLongOrNull() ?: event.timeMs).coerceAtLeast(0));working.sortBy{it.timeMs};render()}.show()
+                    }
+                }
+                timeline.addView(row,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(2)})
+            }
+        }
+        render()
+        val add=LinearLayout(this).apply{orientation=0}
+        add.addView(actionButton("Add Tap"){addOperation(working,"tap");render()},LinearLayout.LayoutParams(0,dp(42),1f).apply{rightMargin=dp(3)})
+        add.addView(actionButton("Add Swipe"){addOperation(working,"swipe");render()},LinearLayout.LayoutParams(0,dp(42),1f).apply{leftMargin=dp(3)})
+        add.addView(actionButton("Crazy Tap"){addOperation(working,"crazy");render()},LinearLayout.LayoutParams(0,dp(42),1f).apply{leftMargin=dp(3)})
+        content.addView(add)
+        AlertDialog.Builder(this).setTitle("Macro timeline").setView(content)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save"){_,_->
+                MacroRepository.save(this,original.copy(name=name.text.toString().trim().ifBlank{original.name},events=working.sortedBy{it.timeMs}))
+                refresh()
+            }.show()
+    }
+
+    private fun addOperation(events:MutableList<MacroEvent>,kind:String){
+        val x=.5f;val y=.5f
+        val start=(events.maxOfOrNull{it.timeMs} ?: 0L)+100L
+        when(kind){
+            "tap"->{events.add(MacroEvent(start,MacroEventType.DOWN,0,x,y));events.add(MacroEvent(start+60,MacroEventType.UP,0,x,y))}
+            "swipe"->{events.add(MacroEvent(start,MacroEventType.DOWN,0,.35f,.5f));events.add(MacroEvent(start+180,MacroEventType.MOVE,0,.65f,.5f));events.add(MacroEvent(start+220,MacroEventType.UP,0,.65f,.5f))}
+            else->{for(n in 0..4){val t=start+n*140L;events.add(MacroEvent(t,MacroEventType.DOWN,0,x,y));events.add(MacroEvent(t+45,MacroEventType.UP,0,x,y))}}
+        }
     }
 
     private fun renameSelected(){
