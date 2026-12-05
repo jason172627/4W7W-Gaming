@@ -24,13 +24,13 @@ These features are excluded from the product scope, not merely hidden in the int
 
 ## Current status
 
-**Foundation only — not a feature-complete release.**
+**Early test build — not a feature-complete release.**
 
-The Android/Kotlin project, lightweight native home screen and GitHub Actions debug-APK build are in place. The Keymap Editor, Keymap Settings, Macro, Virtual Crosshair, sound/equalizer, overlay controls and Shizuku integration are not yet implemented.
+The Android/Kotlin project and GitHub Actions build are in place. The Virtual Crosshair currently has six selectable designs, enable/disable controls and a touch-through center-screen overlay. This is the first working feature and still needs device testing. Keymap Editor, Keymap Settings, Macro, sound/equalizer and Shizuku integration are not yet implemented.
 
 ## Reference-driven implementation
 
-The supplied GG Game Space APK is being treated as a behavioral reference. Its DEX files contain class names indicating keymap editing and settings, normal-touch and trigger-group configuration, macro recording and operation/time-block editing, crosshair settings, and Shizuku user-service integration.
+The supplied GG Game Space APK is being treated as a behavioral reference. The crosshair screen structure and six available drawable designs have been confirmed in the APK; exact slider/color behavior still needs further recovery. Its DEX files contain class names indicating keymap editing and settings, normal-touch and trigger-group configuration, macro recording and operation/time-block editing, crosshair settings, and Shizuku user-service integration.
 
 Those names identify areas to investigate; they do not establish the exact behavior of every control. Each workflow must be inspected and documented before it is recreated. This project will use independent code rather than copying proprietary implementation code.
 
