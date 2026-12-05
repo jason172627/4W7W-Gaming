@@ -115,7 +115,7 @@ class TriggerOverlayService:Service(){
                 tap(c,key,x,y)
                 lateinit var second:Runnable
                 second=Runnable{tap(c,key+1,x,y);delayedStarts.remove(second)}
-                delayedStarts.add(second);handler.postDelayed(second,(c.tapDurationMs*2L))
+                delayedStarts.add(second);handler.postDelayed(second,(c.tapDurationMs+c.tapIntervalMs).toLong())
             }
             TouchTrigger.CRAZY_TAP->{tap(c,key,x,y);val task=object:Runnable{override fun run(){if(!active.containsKey(c.id))return;tap(c,key+1,x,y);handler.postDelayed(this,(c.tapDurationMs+c.tapIntervalMs).toLong())}};active[c.id]=Held(c,now);repeats[c.id]=task;handler.postDelayed(task,(c.tapDurationMs+c.tapIntervalMs).toLong())}
             TouchTrigger.RELEASE_TAP->{active[c.id]=Held(c,now)}
