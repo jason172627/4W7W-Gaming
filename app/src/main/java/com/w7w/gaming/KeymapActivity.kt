@@ -177,8 +177,8 @@ class KeymapActivity:Activity() {
             val w=width.toFloat();val h=height.toFloat()
             items.forEachIndexed{index,c->
                 val tx=c.targetX*w;val ty=c.targetY*h;val gx=c.triggerX*w;val gy=c.triggerY*h;val radius=c.triggerRadius*w
-                p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=0xffff8b2b.toInt();p.alpha=175
-                canvas.drawLine(0f,ty,w,ty,p);canvas.drawLine(tx,0f,tx,h,p);p.alpha=255
+                p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=0xffff8b2b.toInt()
+                if(index==selected){p.alpha=175;canvas.drawLine(0f,ty,w,ty,p);canvas.drawLine(tx,0f,tx,h,p);p.alpha=255}
                 canvas.drawCircle(tx,ty,dp(17).toFloat(),p)
                 p.style=Paint.Style.FILL;p.textSize=dp(10).toFloat();canvas.drawText("Tap",tx-dp(12),ty-dp(22),p)
                 p.color=orange;p.alpha=165;canvas.drawCircle(gx,gy,radius,p);p.alpha=255
