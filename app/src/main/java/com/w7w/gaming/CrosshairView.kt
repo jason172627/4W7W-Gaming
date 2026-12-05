@@ -45,7 +45,13 @@ class CrosshairView(
         // Order matches GG Game Space's selector: Dot, Square Cross,
         // Circle Cross, Circle, Cross, Dot Only.
         when (style.coerceIn(1,6)) {
-            1 -> ring(2.2f) // Dot
+            1 -> { // Dot: center dot with four corner brackets
+                dot(2f)
+                line(-10f,-6f,-10f,-10f); line(-10f,-10f,-6f,-10f)
+                line(10f,-6f,10f,-10f); line(10f,-10f,6f,-10f)
+                line(-10f,6f,-10f,10f); line(-10f,10f,-6f,10f)
+                line(10f,6f,10f,10f); line(10f,10f,6f,10f)
+            }
             2 -> { // Square Cross
                 line(-10f,-5f,-10f,-10f); line(-10f,-10f,-5f,-10f)
                 line(10f,-5f,10f,-10f); line(10f,-10f,5f,-10f)
@@ -55,9 +61,9 @@ class CrosshairView(
                 line(-3f,0f,-1.5f,0f); line(1.5f,0f,3f,0f)
             }
             3 -> { // Circle Cross
-                ring(6f)
-                line(0f,-10f,0f,-7.2f); line(0f,7.2f,0f,10f)
-                line(-10f,0f,-7.2f,0f); line(7.2f,0f,10f,0f)
+                ring(9f)
+                line(0f,-3.2f,0f,3.2f)
+                line(-3.2f,0f,3.2f,0f)
             }
             4 -> ring(9f) // Circle
             5 -> { // Cross
