@@ -38,11 +38,11 @@ class FloatingMenuPanel(context: Context, actions: Actions) : FrameLayout(contex
 
         addView(topButton("⌂", "Home", actions.home),
             LayoutParams(dp(58), dp(58), Gravity.TOP or Gravity.START).apply {
-                leftMargin = dp(36); topMargin = dp(34)
+                leftMargin = dp(90); topMargin = dp(34)
             })
         addView(topButton("⚙", "Settings", actions.settings),
             LayoutParams(dp(58), dp(58), Gravity.TOP or Gravity.START).apply {
-                leftMargin = dp(216); topMargin = dp(34)
+                leftMargin = dp(270); topMargin = dp(34)
             })
         addView(topButton("×", "Close menu", actions.close),
             LayoutParams(dp(42), dp(42), Gravity.TOP or Gravity.END).apply {
@@ -66,13 +66,13 @@ class FloatingMenuPanel(context: Context, actions: Actions) : FrameLayout(contex
             }
             row.forEach { item ->
                 line.addView(featureTile(item.first, item.second, item.third),
-                    LinearLayout.LayoutParams(dp(170), dp(166)))
+                    LinearLayout.LayoutParams(dp(180), dp(166)))
             }
-            grid.addView(line, LinearLayout.LayoutParams(-2, dp(166)))
+            grid.addView(line, LinearLayout.LayoutParams(-2, dp(200)))
         }
         addView(grid, LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
-            leftMargin = dp(22)
-            topMargin = dp(145)
+            leftMargin = dp(35)
+            topMargin = dp(130)
         })
     }
 
