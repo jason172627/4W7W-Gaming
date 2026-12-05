@@ -126,7 +126,7 @@ class TriggerOverlayService:Service(){
             val macro=MacroRepository.get(this,c.macroId)
             if(macro!=null){
                 if(macro.triggerMode=="Key up" || macro.triggerMode=="Down/up"){
-                    val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,macro.id)
+                    val i=Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_PLAY).putExtra(MacroEngineService.EXTRA_ID,macro.id).putExtra(MacroEngineService.EXTRA_LOOP,macro.triggerMode=="Loop while held")
                     try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)}catch(_:Throwable){}
                 }else if(macro.triggerMode=="Loop while held"){
                     try{startService(Intent(this,MacroEngineService::class.java).setAction(MacroEngineService.ACTION_STOP))}catch(_:Throwable){}
