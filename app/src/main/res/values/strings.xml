@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="keymap_accessibility_description">Captures only keyboard keys that you explicitly map in 4W7W Gaming and converts them to saved touch positions.</string>
+</resources>
