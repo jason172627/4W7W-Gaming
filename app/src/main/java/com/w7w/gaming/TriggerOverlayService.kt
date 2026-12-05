@@ -34,6 +34,7 @@ class TriggerOverlayService:Service(){
     private val active=mutableMapOf<String,Held>()
     private val repeats=mutableMapOf<String,Runnable>()
     private val pendingTaps=mutableSetOf<Runnable>()
+    private val delayedStarts=mutableSetOf<Runnable>()
     private val permissionListener=Shizuku.OnRequestPermissionResultListener { requestCode,result ->
         if(requestCode==SHIZUKU_REQUEST){
             if(result==PackageManager.PERMISSION_GRANTED)ShizukuInputBridge.bind(this){}
@@ -102,7 +103,12 @@ class TriggerOverlayService:Service(){
         when(c.trigger){
             TouchTrigger.PRESS->{if(ShizukuInputBridge.injectDown(key,x,y,now))active[c.id]=Held(c,now)}
             TouchTrigger.TAP->{tap(c,key,x,y)}
-            TouchTrigger.TWICE_TAP->{tap(c,key,x,y);handler.postDelayed({tap(c,key+1,x,y)},(c.tapDurationMs+c.tapIntervalMs).toLong())}
+            TouchTrigger.TWICE_TAP->{
+                tap(c,key,x,y)
+                lateinit var second:Runnable
+                second=Runnable{tap(c,key+1,x,y);delayedStarts.remove(second)}
+                delayedStarts.add(second);handler.postDelayed(second,(c.tapDurationMs+c.tapIntervalMs).toLong())
+            }
             TouchTrigger.CRAZY_TAP->{tap(c,key,x,y);val task=object:Runnable{override fun run(){if(!active.containsKey(c.id))return;tap(c,key+1,x,y);handler.postDelayed(this,(c.tapDurationMs+c.tapIntervalMs).toLong())}};active[c.id]=Held(c,now);repeats[c.id]=task;handler.postDelayed(task,(c.tapDurationMs+c.tapIntervalMs).toLong())}
             TouchTrigger.RELEASE_TAP->{active[c.id]=Held(c,now)}
         }
@@ -129,6 +135,7 @@ class TriggerOverlayService:Service(){
             val (x,y)=target(held.component);ShizukuInputBridge.injectUp(held.component.id.hashCode(),x,y,held.downTime)
         }
         repeats.values.forEach{handler.removeCallbacks(it)};repeats.clear()
+        delayedStarts.forEach{handler.removeCallbacks(it)};delayedStarts.clear()
         active.clear()
         overlays.forEach{(v,_)->try{wm?.removeView(v)}catch(_:Throwable){}}
         overlays.clear()
