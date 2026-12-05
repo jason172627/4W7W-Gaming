@@ -99,6 +99,7 @@ class KeymapActivity:Activity() {
         content.addView(TextView(this).apply{text="Simulates screen touching with different types to choose from";textSize=11f;setTextColor(Color.WHITE)})
         content.addView(TextView(this).apply{text="Types";textSize=12f;setTextColor(Color.WHITE);setPadding(0,dp(14),0,dp(6))})
         val labels=listOf("Press","Tap","Crazy Tap","Twice Tap","Release Tap")
+        var intervalBlock:View?=null
         val choices=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
         val choiceViews=mutableListOf<TextView>()
         var chosen=current.trigger
@@ -110,7 +111,7 @@ class KeymapActivity:Activity() {
             }
         }
         labels.forEachIndexed{index,label->
-            val v=TextView(this).apply{text=label;textSize=10f;gravity=Gravity.CENTER;setPadding(dp(4),dp(7),dp(4),dp(7));setOnClickListener{chosen=TouchTrigger.values()[index];refreshChoices();intervalBlock.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE}}
+            val v=TextView(this).apply{text=label;textSize=10f;gravity=Gravity.CENTER;setPadding(dp(4),dp(7),dp(4),dp(7));setOnClickListener{chosen=TouchTrigger.values()[index];refreshChoices();intervalBlock?.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE}}
             choiceViews.add(v);choices.addView(v,LinearLayout.LayoutParams(0,dp(34),1f))
         }
         content.addView(choices);refreshChoices()
@@ -139,9 +140,9 @@ class KeymapActivity:Activity() {
         val (durationBlock,durationSeek)=addHelpRow("Tap Duration(ms)",current.tapDurationMs)
         content.addView(durationBlock)
         val (interval,intervalSeek)=addHelpRow("Tap Interval(ms)",current.tapIntervalMs)
-        val intervalBlock=interval
-        content.addView(intervalBlock)
-        intervalBlock.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
+        intervalBlock=interval
+        content.addView(interval)
+        interval.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
         val close=TextView(this).apply{text="CLOSE";textSize=13f;gravity=Gravity.CENTER;setTextColor(orange);background=GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(Color.WHITE)};setPadding(dp(18),dp(10),dp(18),dp(10));setOnClickListener{
             items[selected]=current.copy(trigger=chosen,tapDurationMs=durationSeek.progress+1,tapIntervalMs=intervalSeek.progress+1)
             save();stage.invalidate();dialog.dismiss()
