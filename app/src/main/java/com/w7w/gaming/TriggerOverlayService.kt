@@ -92,7 +92,37 @@ class TriggerOverlayService:Service(){
             }
             try{wm?.addView(view,lp);overlays.add(view to lp)}catch(_:Throwable){}
         }
+        if(getSharedPreferences("4w7w_settings",MODE_PRIVATE).getBoolean("quick_enable_panel",true))addQuickEnablePanel(dm)
     }
+
+    private fun addQuickEnablePanel(dm:android.util.DisplayMetrics){
+        val profiles=KeymapRepository.profiles(this)
+        if(profiles.size<2)return
+        val active=KeymapRepository.activeProfile(this)
+        val button=TextView(this).apply{
+            text="‹  "+active.name+"  ›"
+            textSize=12f;setTextColor(Color.WHITE);gravity=Gravity.CENTER
+            setPadding(18,8,18,8)
+            background=GradientDrawable().apply{cornerRadius=18f;setColor(0xdd202020.toInt());setStroke(2,0xffff7518.toInt())}
+            setOnClickListener{
+                val list=KeymapRepository.profiles(this@TriggerOverlayService)
+                val current=KeymapRepository.activeProfile(this@TriggerOverlayService)
+                val index=list.indexOfFirst{it.id==current.id}.coerceAtLeast(0)
+                val next=list[(index+1)%list.size]
+                KeymapRepository.selectProfile(this@TriggerOverlayService,next.id)
+                Toast.makeText(this@TriggerOverlayService,next.name,Toast.LENGTH_SHORT).show()
+                rebuild()
+            }
+        }
+        val type=if(Build.VERSION.SDK_INT>=26)WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+        val lp=WindowManager.LayoutParams(
+            (dm.widthPixels*.42f).toInt(),(38*dm.density).toInt(),type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply{gravity=Gravity.TOP or Gravity.CENTER_HORIZONTAL;y=(8*dm.density).toInt()}
+        try{wm?.addView(button,lp);overlays.add(button to lp)}catch(_:Throwable){}
+    }
+
     private fun target(c:TouchComponent):Pair<Float,Float>{
         val dm=resources.displayMetrics
         return (c.targetX*dm.widthPixels).coerceIn(0f,(dm.widthPixels-1).toFloat()) to (c.targetY*dm.heightPixels).coerceIn(0f,(dm.heightPixels-1).toFloat())
