@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -87,7 +89,23 @@ class MacroEngineService:Service() {
         if(!recording || captureView!=null)return
         val dm=resources.displayMetrics
         val view=object:View(this){
+            private val banner=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=0xdd111111.toInt()}
+            private val textPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.WHITE;textSize=dp(14).toFloat();typeface=android.graphics.Typeface.DEFAULT_BOLD}
+            private val stopPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=0xffc62828.toInt()}
+            private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
+            override fun onDraw(canvas:Canvas){
+                super.onDraw(canvas)
+                canvas.drawRect(0f,0f,width.toFloat(),dp(54).toFloat(),banner)
+                canvas.drawText("4W7W  •  RECORDING",dp(14).toFloat(),dp(33).toFloat(),textPaint)
+                val left=(width-dp(104)).toFloat()
+                canvas.drawRoundRect(left,dp(8).toFloat(),(width-dp(8)).toFloat(),dp(46).toFloat(),dp(7).toFloat(),dp(7).toFloat(),stopPaint)
+                canvas.drawText("STOP",left+dp(28),dp(33).toFloat(),textPaint)
+            }
             override fun onTouchEvent(event:MotionEvent):Boolean {
+                if(event.actionMasked==MotionEvent.ACTION_DOWN && event.y<dp(54) && event.x>width-dp(112)){
+                    finishRecording()
+                    return true
+                }
                 val now=SystemClock.uptimeMillis()
                 val action=event.actionMasked
                 val index=event.actionIndex.coerceIn(0,event.pointerCount-1)
@@ -141,7 +159,7 @@ class MacroEngineService:Service() {
         try{
             wm?.addView(view,lp)
             captureView=view
-            Toast.makeText(this,"Recording macro — touch the game screen. Return to 4W7W and tap Stop.",Toast.LENGTH_LONG).show()
+            Toast.makeText(this,"Recording macro. Tap the STOP button at the top or use the notification action.",Toast.LENGTH_LONG).show()
         }catch(_:Throwable){
             recording=false
             Toast.makeText(this,"Allow display-over-other-apps permission to record",Toast.LENGTH_LONG).show()
