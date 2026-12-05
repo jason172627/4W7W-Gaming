@@ -20,8 +20,8 @@ class CrosshairSettingsActivity:Activity(){
     private val prefs by lazy{getSharedPreferences("4w7w_settings",MODE_PRIVATE)}
     private val orange=0xffff7015.toInt()
     private val names=listOf("Circle","Circle Cross","Cross","Square Cross","Dot","Dot Only")
-    // GG selector order: white, black, red, green, purple, yellow, orange, cyan.
-    private val colors=intArrayOf(Color.WHITE,Color.BLACK,0xffff3030.toInt(),0xff34c759.toInt(),0xffbb86fc.toInt(),0xffffdf76.toInt(),0xffffa500.toInt(),0xff00ffff.toInt())
+    // GG selector order: white, black, purple, green, red, yellow, orange, cyan.
+    private val colors=intArrayOf(Color.WHITE,Color.BLACK,0xffbb86fc.toInt(),0xff34c759.toInt(),0xffff3030.toInt(),0xffffdf76.toInt(),0xffffa500.toInt(),0xff00ffff.toInt())
     private var style=1
     private var color=0
     private var size=30
