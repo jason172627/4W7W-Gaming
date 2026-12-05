@@ -1,6 +1,7 @@
 package com.w7w.gaming
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.drawable.GradientDrawable
@@ -107,10 +108,27 @@ class KeymapActivity:Activity() {
                 text=KeymapRepository.keyName(mapping.keyCode)+"  •  "+(mapping.x*100).toInt()+"%, "+(mapping.y*100).toInt()+"%"
                 textSize=11f;setTextColor(white)
             },LinearLayout.LayoutParams(0,dp(34),1f))
+            row.addView(action(mapping.trigger.uppercase(),false){chooseTrigger(mapping)})
             row.addView(action("×",false){mappings.remove(mapping);KeymapRepository.save(this@KeymapActivity,mappings);refreshList();renderSavedMarkers()})
             list.addView(row)
         }
         if(mappings.isEmpty()) list.addView(TextView(this).apply{text="No keys mapped yet";textSize=11f;setTextColor(muted);setPadding(dp(4),dp(5),0,dp(5))})
+    }
+
+    private fun chooseTrigger(mapping:TapKeyMapping) {
+        val labels=arrayOf("Tap","Press","Up Trigger","Down / Up","Long Press","Crazy Tap")
+        val modes=arrayOf("tap","press","up","down_up","long_press","crazy_tap")
+        AlertDialog.Builder(this).setTitle("Trigger type").setItems(labels){_,which->
+            if(modes[which]=="crazy_tap") {
+                val intervals=arrayOf("60 ms","80 ms","100 ms","150 ms","200 ms")
+                val values=intArrayOf(60,80,100,150,200)
+                AlertDialog.Builder(this).setTitle("Crazy Tap interval").setItems(intervals){_,i->updateMapping(mapping.copy(trigger=modes[which],intervalMs=values[i]))}.show()
+            } else updateMapping(mapping.copy(trigger=modes[which]))
+        }.show()
+    }
+    private fun updateMapping(updated:TapKeyMapping) {
+        val index=mappings.indexOfFirst{it.keyCode==updated.keyCode}
+        if(index>=0){mappings[index]=updated;KeymapRepository.save(this,mappings);refreshList()}
     }
 
     private fun action(text:String,primary:Boolean,click:()->Unit)=Button(this).apply{
