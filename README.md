@@ -26,7 +26,7 @@ These features are excluded from the product scope, not merely hidden in the int
 
 **Early test build — not a feature-complete release.**
 
-The Android/Kotlin project and GitHub Actions build are in place. The Virtual Crosshair currently has six selectable designs, enable/disable controls and a touch-through center-screen overlay. This is the first working feature and still needs device testing. Keymap Editor, Keymap Settings, Macro, sound/equalizer and Shizuku integration are not yet implemented.
+The Android/Kotlin project and GitHub Actions build are in place. The Virtual Crosshair currently has six reference-labelled designs (Circle, Circle Cross, Cross, Square Cross, Dot, Dot Only), eight color choices, size and horizontal/vertical offset controls, and a touch-through overlay. The official Shizuku API/provider is integrated for binder status and permission requests only; no privileged input service is active yet. This build still needs device testing. Keymap Editor, Keymap Settings, Macro and sound/equalizer are not yet implemented.
 
 ## Reference-driven implementation
 
