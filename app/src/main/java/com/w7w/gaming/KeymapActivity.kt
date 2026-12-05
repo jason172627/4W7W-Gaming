@@ -118,7 +118,7 @@ class KeymapActivity:Activity() {
             }
         }
         labels.forEachIndexed{index,label->
-            val v=TextView(this).apply{text=label;textSize=10f;gravity=Gravity.CENTER;setPadding(dp(4),dp(7),dp(4),dp(7));setOnClickListener{chosen=TouchTrigger.values()[index];refreshChoices();intervalBlock?.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE}}
+            val v=TextView(this).apply{text=label;textSize=10f;gravity=Gravity.CENTER;setPadding(dp(4),dp(7),dp(4),dp(7));setOnClickListener{chosen=TouchTrigger.values()[index];refreshChoices();intervalBlock?.visibility=if(chosen==TouchTrigger.CRAZY_TAP || chosen==TouchTrigger.TWICE_TAP)View.VISIBLE else View.GONE}}
             choiceViews.add(v);choices.addView(v,LinearLayout.LayoutParams(0,dp(34),1f))
         }
         content.addView(choices);refreshChoices()
@@ -149,7 +149,7 @@ class KeymapActivity:Activity() {
         val (interval,intervalSeek)=addHelpRow("Tap Interval(ms)",current.tapIntervalMs)
         intervalBlock=interval
         content.addView(interval)
-        interval.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
+        interval.visibility=if(chosen==TouchTrigger.CRAZY_TAP || chosen==TouchTrigger.TWICE_TAP)View.VISIBLE else View.GONE
         content.addView(View(this),LinearLayout.LayoutParams(-1,0,1f))
         val close=TextView(this).apply{text="CLOSE";textSize=13f;gravity=Gravity.CENTER;setTextColor(orange);background=GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(Color.WHITE)};setPadding(dp(18),dp(10),dp(18),dp(10));setOnClickListener{
             items[selected]=current.copy(trigger=chosen,tapDurationMs=durationSeek.progress+1,tapIntervalMs=intervalSeek.progress+1)
