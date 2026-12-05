@@ -11,7 +11,7 @@ import java.util.LinkedHashMap
  * It never runs shell commands or changes system/game performance settings.
  */
 class InputUserService : IInputBridge.Stub() {
-    private data class Pointer(val id:Int,val x:Float,val y:Float)
+    private data class Pointer(val id:Int,var x:Float,var y:Float)
     private val lock=Any()
     private val active=LinkedHashMap<Int,Pointer>()
     private var gestureDownTime=0L
@@ -38,8 +38,17 @@ class InputUserService : IInputBridge.Stub() {
         injectDownLocked(keyCode,x,y,downTime,SystemClock.uptimeMillis())
     }
 
+    override fun injectMove(keyCode:Int,x:Float,y:Float):Boolean=synchronized(lock) {
+        if(!valid(x,y)) return@synchronized false
+        val pointer=active[keyCode] ?: return@synchronized false
+        pointer.x=x;pointer.y=y
+        sendMotion(MotionEvent.ACTION_MOVE,active.values.toList(),gestureDownTime,SystemClock.uptimeMillis())
+    }
+
     override fun injectUp(keyCode:Int,x:Float,y:Float,downTime:Long):Boolean=synchronized(lock) {
         if(!valid(x,y) || downTime<=0L) return@synchronized false
+        val pointer=active[keyCode] ?: return@synchronized false
+        pointer.x=x;pointer.y=y
         injectUpLocked(keyCode,x,y,downTime,SystemClock.uptimeMillis())
     }
 
@@ -96,7 +105,7 @@ class InputUserService : IInputBridge.Stub() {
 
     private fun valid(x:Float,y:Float)=x.isFinite() && y.isFinite() && x>=0f && y>=0f
 
-    override fun destroy(){System.exit(0)}
+    override fun destroy(){ synchronized(lock) { active.keys.toList().forEach { key -> val p=active[key] ?: return@forEach; injectUpLocked(key,p.x,p.y,gestureDownTime,SystemClock.uptimeMillis()) } }; System.exit(0) }
 
     companion object {
         private const val INJECT_WAIT=2
