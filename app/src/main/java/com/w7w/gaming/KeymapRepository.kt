@@ -52,4 +52,27 @@ object KeymapRepository {
             .put("type",c.trigger.name).put("duration",c.tapDurationMs).put("interval",c.tapIntervalMs)) }
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(KEY,a.toString()).apply()
     }
+    fun exportJson(context:Context):String =
+        context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(KEY,"[]") ?: "[]"
+    fun importJson(context:Context,raw:String):Boolean {
+        return try {
+            val a=JSONArray(raw)
+            val parsed=(0 until a.length()).mapNotNull { i ->
+                val o=a.optJSONObject(i) ?: return@mapNotNull null
+                TouchComponent(
+                    id=o.optString("id",UUID.randomUUID().toString()),
+                    targetX=o.optDouble("tx",.5).toFloat().coerceIn(0f,1f),
+                    targetY=o.optDouble("ty",.5).toFloat().coerceIn(0f,1f),
+                    triggerX=o.optDouble("gx",.5).toFloat().coerceIn(0f,1f),
+                    triggerY=o.optDouble("gy",.5).toFloat().coerceIn(0f,1f),
+                    triggerRadius=o.optDouble("r",.075).toFloat().coerceIn(.025f,.25f),
+                    trigger=TouchTrigger.from(o.optString("type","TAP")),
+                    tapDurationMs=o.optInt("duration",150).coerceIn(1,2000),
+                    tapIntervalMs=o.optInt("interval",150).coerceIn(1,2000)
+                )
+            }
+            save(context,parsed);true
+        }catch(_:Throwable){false}
+    }
+
 }
