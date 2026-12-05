@@ -98,7 +98,7 @@ class CrosshairSettingsActivity:Activity(){
                 text=""
                 background=GradientDrawable().apply{
                     setColor(c)
-                    setStroke(if(color==index)dp(3) else dp(1),if(color==index)0xffffd6b8.toInt() else 0x55ffffff)
+                    setStroke(if(this@CrosshairSettingsActivity.color==index)dp(3) else dp(1),if(this@CrosshairSettingsActivity.color==index)0xffffd6b8.toInt() else 0x55ffffff)
                 }
                 setOnClickListener{color=index;save();refreshColors(colorRow);if(isRunning())showCrosshair()}
             }
@@ -127,8 +127,8 @@ class CrosshairSettingsActivity:Activity(){
         for(i in 0 until row.childCount){
             val v=row.getChildAt(i) as TextView
             v.background=GradientDrawable().apply{
-                setColor(colors[i])
-                setStroke(if(color==i)dp(3) else dp(1),if(color==i)0xffffd6b8.toInt() else 0x55ffffff)
+                setColor(this@CrosshairSettingsActivity.colors[i])
+                setStroke(if(this@CrosshairSettingsActivity.color==i)dp(3) else dp(1),if(this@CrosshairSettingsActivity.color==i)0xffffd6b8.toInt() else 0x55ffffff)
             }
         }
     }
