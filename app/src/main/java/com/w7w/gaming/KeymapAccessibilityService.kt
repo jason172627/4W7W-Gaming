@@ -1,0 +1,28 @@
+package com.w7w.gaming
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Point
+import android.view.KeyEvent
+import android.view.accessibility.AccessibilityEvent
+
+class KeymapAccessibilityService : AccessibilityService() {
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        ShizukuInputBridge.bind(this) { }
+    }
+    override fun onKeyEvent(event:KeyEvent):Boolean {
+        if(!getSharedPreferences("4w7w_settings",MODE_PRIVATE).getBoolean("keymap_enabled",true)) return false
+        val mapping=KeymapRepository.all(this).firstOrNull { it.keyCode==event.keyCode } ?: return false
+        if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0) {
+            val size=Point()
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getRealSize(size)
+            val x=(mapping.x*size.x).coerceIn(0f,(size.x-1).toFloat())
+            val y=(mapping.y*size.y).coerceIn(0f,(size.y-1).toFloat())
+            ShizukuInputBridge.injectTap(x,y)
+        }
+        return true
+    }
+    override fun onAccessibilityEvent(event:AccessibilityEvent?) {}
+    override fun onInterrupt() {}
+}
