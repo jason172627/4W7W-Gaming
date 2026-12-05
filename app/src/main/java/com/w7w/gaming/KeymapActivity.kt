@@ -26,6 +26,7 @@ class KeymapActivity:Activity() {
     private lateinit var stage:EditorStage
     private lateinit var panel:LinearLayout
     private val orange=0xfff47716.toInt()
+    private val IMPORT_REQUEST=420
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         items.addAll(KeymapRepository.all(this))
@@ -35,13 +36,17 @@ class KeymapActivity:Activity() {
         val root=FrameLayout(this).apply{setBackgroundColor(0x55000000)}
         stage=EditorStage()
         root.addView(stage,FrameLayout.LayoutParams(-1,-1))
-        val toolbar=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER;setBackgroundColor(orange);elevation=dp(8).toFloat()}
-        toolbar.addView(tool("Exit"){save();val i=Intent(this,TriggerOverlayService::class.java);try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i);getSharedPreferences("4w7w_settings",MODE_PRIVATE).edit().putBoolean("keymap_running",true).apply()}catch(_:Throwable){Toast.makeText(this,"Could not start keymap overlay",Toast.LENGTH_LONG).show()};finish()})
-        toolbar.addView(tool("Add component"){addComponent()})
-        toolbar.addView(tool("Save"){save();Toast.makeText(this@KeymapActivity,"Keymap saved",Toast.LENGTH_SHORT).show()})
-        toolbar.addView(tool("Share"){Toast.makeText(this@KeymapActivity,"Share is being connected to the original configuration format",Toast.LENGTH_LONG).show()})
-        toolbar.addView(tool("Import"){Toast.makeText(this@KeymapActivity,"Import is being connected to the original configuration format",Toast.LENGTH_LONG).show()})
-        root.addView(toolbar,FrameLayout.LayoutParams(-1,dp(58),Gravity.TOP))
+        val toolbar=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(orange);elevation=dp(8).toFloat()}
+        val topRow=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
+        topRow.addView(tool("Exit"){save();val i=Intent(this,TriggerOverlayService::class.java);try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i);getSharedPreferences("4w7w_settings",MODE_PRIVATE).edit().putBoolean("keymap_running",true).apply()}catch(_:Throwable){Toast.makeText(this,"Could not start keymap overlay",Toast.LENGTH_LONG).show()};finish()})
+        topRow.addView(tool("Add component"){addComponent()})
+        topRow.addView(tool("Save"){save();Toast.makeText(this@KeymapActivity,"Keymap saved",Toast.LENGTH_SHORT).show()})
+        val bottomRow=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
+        bottomRow.addView(tool("Share"){shareConfig()})
+        bottomRow.addView(tool("Import"){importConfig()})
+        toolbar.addView(topRow,LinearLayout.LayoutParams(-1,dp(52)))
+        toolbar.addView(bottomRow,LinearLayout.LayoutParams(-1,dp(38)))
+        root.addView(toolbar,FrameLayout.LayoutParams(-1,dp(90),Gravity.TOP))
         setContentView(root)
     }
     private fun tool(label:String,action:()->Unit)=TextView(this).apply{
@@ -52,12 +57,36 @@ class KeymapActivity:Activity() {
     private fun addComponent(){
         AlertDialog.Builder(this).setTitle("Add component")
             .setItems(arrayOf("Tap Location","Trigger Area")){_,which->
-                if(items.isEmpty())items.add(TouchComponent())
-                selected=(selected.coerceIn(0,items.lastIndex))
+                items.add(TouchComponent())
+                selected=items.lastIndex
                 placement=if(which==0)"target" else "trigger"
                 stage.invalidate()
                 Toast.makeText(this,if(which==0)"Touch the game screen to place Tap Location" else "Touch the game screen to place Trigger Area",Toast.LENGTH_LONG).show()
             }.show()
+    }
+
+    private fun shareConfig(){
+        save()
+        val send=Intent(Intent.ACTION_SEND).apply{type="application/json";putExtra(Intent.EXTRA_SUBJECT,"4W7W Keymap");putExtra(Intent.EXTRA_TEXT,KeymapRepository.exportJson(this@KeymapActivity))}
+        startActivity(Intent.createChooser(send,"Share keymap"))
+    }
+    private fun importConfig(){
+        val pick=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="application/json"}
+        try{startActivityForResult(pick,IMPORT_REQUEST)}catch(_:Throwable){Toast.makeText(this,"No file picker available",Toast.LENGTH_LONG).show()}
+    }
+    @Deprecated("Deprecated in Android API; retained for API 26 compatibility")
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==IMPORT_REQUEST&&resultCode==RESULT_OK){
+            val uri=data?.data?:return
+            try{
+                val raw=contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()} ?: ""
+                if(KeymapRepository.importJson(this,raw)){
+                    items.clear();items.addAll(KeymapRepository.all(this));selected=0;stage.invalidate()
+                    Toast.makeText(this,"Keymap imported",Toast.LENGTH_SHORT).show()
+                }else Toast.makeText(this,"Invalid keymap file",Toast.LENGTH_LONG).show()
+            }catch(_:Throwable){Toast.makeText(this,"Could not read keymap file",Toast.LENGTH_LONG).show()}
+        }
     }
     private fun save(){KeymapRepository.save(this,items)}
     private fun settings(){
