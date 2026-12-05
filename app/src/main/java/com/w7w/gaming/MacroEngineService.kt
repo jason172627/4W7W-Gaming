@@ -34,12 +34,16 @@ class MacroEngineService:Service() {
     private var macroName="Macro"
     private var playing=false
     private var loop=false
+    private var pendingPlayId:String?=null
+    private var pendingPlayLoop=false
     private var playbackTasks=mutableListOf<Runnable>()
     private val activePlayback=mutableMapOf<Int,Long>()
     private val permissionListener=Shizuku.OnRequestPermissionResultListener{request,result->
         if(request==REQUEST && result==PackageManager.PERMISSION_GRANTED)ShizukuInputBridge.bind(this){ready->
             if(ready && recording)showCaptureOverlay()
-        }
+            val pending=pendingPlayId
+            if(ready && pending!=null){pendingPlayId=null;play(pending,pendingPlayLoop)}
+        } else if(request==REQUEST){pendingPlayId=null}
     }
 
     override fun onCreate() {
@@ -189,6 +193,15 @@ class MacroEngineService:Service() {
     }
 
     private fun play(id:String,forceLoop:Boolean) {
+        if(!ShizukuInputBridge.isReady()){
+            pendingPlayId=id
+            pendingPlayLoop=forceLoop
+            ensureBridge{
+                val pending=pendingPlayId
+                if(pending!=null){pendingPlayId=null;play(pending,pendingPlayLoop)}
+            }
+            return
+        }
         val macro=MacroRepository.get(this,id)
         if(macro==null || macro.events.isEmpty()){
             Toast.makeText(this,"Macro is empty or missing",Toast.LENGTH_SHORT).show();return
@@ -235,6 +248,7 @@ class MacroEngineService:Service() {
         activePlayback.toMap().forEach{(pointer,time)->ShizukuInputBridge.injectUp(KEY_BASE+pointer,0f,0f,time)}
         activePlayback.clear()
         playing=false
+        pendingPlayId=null
     }
 
     private fun stopPlaybackAndService(){
