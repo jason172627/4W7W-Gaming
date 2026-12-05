@@ -154,7 +154,8 @@ class FloatingBallService : Service() {
         addMenuRow(panel,"Crosshair Settings") { openCrosshairSettings() }
         addMenuRow(panel,"Keymap editor") { openKeymap() }
         addMenuRow(panel,"Keymap settings") { openKeymapSettings() }
-        addMenuRow(panel,"Start / Stop Keymap") { toggleKeymap() }
+        if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("quick_enable_panel",true))
+            addMenuRow(panel,"Start / Stop Keymap") { toggleKeymap() }
         addMenuRow(panel,"Macro") { notReady("Macro") }
         addMenuRow(panel,"Sound / EQ") { openSoundSettings() }
         addMenuRow(panel,"Open 4W7W") { openApp() }
