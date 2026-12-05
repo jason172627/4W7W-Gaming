@@ -50,7 +50,7 @@ class KeymapSettingsActivity:Activity(){
         alphaRow.addView(button("+"){setAlpha((prefs.getInt("keymap_indicator_alpha",90)+5).coerceAtMost(100))})
         panel.addView(alphaRow)
         panel.addView(TextView(this).apply{text="Indicator example";textSize=13f;setTextColor(Color.WHITE);setPadding(0,dp(12),0,dp(8))})
-        preview=TextView(this).apply{text="Trigger Area";gravity=Gravity.CENTER;textSize=13f;setTextColor(Color.WHITE);background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(0xff999999.toInt());setStroke(dp(3),Color.WHITE,dp(3).toFloat(),dp(2).toFloat())}}
+        preview=TextView(this).apply{text="Trigger Button";gravity=Gravity.CENTER;textSize=13f;setTextColor(Color.WHITE);background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(0xff999999.toInt());setStroke(dp(3),Color.WHITE,dp(3).toFloat(),dp(2).toFloat())}}
         val previewRow=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
         previewRow.addView(preview,LinearLayout.LayoutParams(0,dp(110),1f).apply{rightMargin=dp(10)})
         previewRow.addView(TextView(this).apply{text="Trigger Area";gravity=Gravity.CENTER;textSize=13f;setTextColor(Color.WHITE);background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(0xff3d3d3d.toInt());setStroke(dp(3),Color.WHITE,dp(3).toFloat(),dp(2).toFloat())}},LinearLayout.LayoutParams(0,dp(110),1f))
