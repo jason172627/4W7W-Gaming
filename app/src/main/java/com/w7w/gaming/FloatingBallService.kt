@@ -138,7 +138,7 @@ class FloatingBallService : Service() {
         }
         savedBallX = lp.x
         savedBallY = lp.y
-        val panelWidth = (resources.displayMetrics.widthPixels * .56f).toInt()
+        val panelWidth = (resources.displayMetrics.widthPixels * .48f).toInt()
         val panelHeight = resources.displayMetrics.heightPixels
         val panel = FloatingMenuPanel(this, FloatingMenuPanel.Actions(
             home = { openApp() },
