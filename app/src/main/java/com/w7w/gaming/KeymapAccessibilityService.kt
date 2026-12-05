@@ -3,6 +3,7 @@ package com.w7w.gaming
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Point
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 
 class KeymapAccessibilityService : AccessibilityService() {
@@ -16,7 +17,7 @@ class KeymapAccessibilityService : AccessibilityService() {
         if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0) {
             val size=Point()
             @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.getRealSize(size)
+            (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealSize(size)
             val x=(mapping.x*size.x).coerceIn(0f,(size.x-1).toFloat())
             val y=(mapping.y*size.y).coerceIn(0f,(size.y-1).toFloat())
             ShizukuInputBridge.injectTap(x,y)
