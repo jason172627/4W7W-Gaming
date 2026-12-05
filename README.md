@@ -1,65 +1,75 @@
 # 4W7W Gaming
 
-A native Android gaming utility for Xiaomi Pad 7 and other Android devices.
+A lightweight Android gaming utility with a floating control ball. The main app screen is only the activation/start screen; feature controls are opened from the floating ball.
 
-## Agreed feature scope
+## Reference-driven scope
 
-- Keymap Editor and Keymap Settings, recreated from the GG Game Space reference behavior.
-- Macro recording, editing, trigger configuration, saving/importing and playback.
-- Virtual Crosshair and its original settings.
-- Sound effects and equalizer.
-- Shizuku integration only where required and supported.
+The supplied GG Game Space APK is the behavioral reference. The project independently recreates requested user-facing features; it does not redistribute GG's proprietary code or activation routines.
+
+- Keymap editor and keymap settings.
+- Macro recording, editing, trigger setup, saving/importing and playback.
+- Virtual crosshair.
+- Sound effects / equalizer.
+- Shizuku only for touch injection required by requested features.
+
+## Current development status
+
+**Keymap rebuild in progress — not feature complete and not device-tested.**
+
+The incorrect physical-keyboard mapper has been removed. The current keymap work is based on the touch-component workflow shown in the reference:
+
+- Add a Tap Location and a Trigger Area.
+- Move the Tap Location and Trigger Area independently.
+- Resize the Trigger Area using its blue handles.
+- Open the orange Configuration panel from the component gear.
+- Trigger types: Press, Tap, Crazy Tap, Twice Tap, Release Tap.
+- Tap Duration (ms), plus Tap Interval (ms) for Crazy Tap.
+- Keymap Settings: Show Quick Enable Panel, Show Indicator, eight indicator colors, Indicator Alpha, and previews.
+- Save locally, share the current configuration as JSON text, and import a JSON configuration file.
+
+The JSON share/import path is a local interchange implementation; it is not yet the reference app's remote share-code service. Trigger Area injection uses a feature-only Shizuku service. Successful CI compilation does not prove that input injection works on a particular Android/HyperOS build.
+
+Still to be completed against the reference: remaining keymap component/settings workflows (including trigger groups and macro binding), exact in-game quick-enable panel behavior, original share-code compatibility, and full macro recorder/editor/playback. Do not treat the current keymap as full GG parity.
+
+## Floating ball and launcher
+
+- Main screen: one Start Floating Ball action.
+- The floating ball opens shortcuts to the requested features.
+- The keymap quick-enable action can be hidden with Show Quick Enable Panel.
+- The editor is opened over the game screen; exiting saves and activates the configured touch triggers.
+
+## Other features
+
+- Virtual crosshair: six designs, eight colors, size and X/Y offset.
+- Sound / EQ: Android output-mix equalizer when supported by the device.
+- Macro: still under development.
 
 ## Explicit exclusions — no performance tweaks
 
-This app will **not** include GG Game Space performance-tweak features. In particular:
+This app will not include GG performance-tweak or device-tuning features:
 
-- No RAM cleaning, memory boosting or task killing.
+- No RAM cleaners, memory boosters or task killers.
 - No CPU/GPU boosting, game acceleration or performance profiles.
-- No network optimisation.
+- No network optimization.
 - No automatic background-app closing.
-- No device tuning or hidden optimisation routines.
-
-These features are excluded from the product scope, not merely hidden in the interface.
-
-## Current status
-
-**Early test build — not a feature-complete release.**
-
-The Android/Kotlin project and GitHub Actions build are in place. The Virtual Crosshair has six reference-labelled designs (Circle, Circle Cross, Cross, Square Cross, Dot, Dot Only), eight color choices, size and X/Y offset controls, and a touch-through overlay. A compact draggable floating ball opens shortcuts and passes touches through everywhere outside its own menu. The keymap currently supports tap points bound to a physical keyboard, with Tap, Press, Up Trigger, Down/Up, Long Press and Crazy Tap modes; it uses a Shizuku UserService for touch injection and an AccessibilityService for key filtering. The keymap settings include target game package and indicator preferences. The Sound / EQ screen uses the device output equalizer when the device supports it. Macro recording/editor/playback is still in development. This build needs testing on the target tablet; successful compilation does not prove device-level input injection or equalizer compatibility.
-
-## Reference-driven implementation
-
-The supplied GG Game Space APK is being treated as a behavioral reference. The crosshair screen structure and six available drawable designs have been confirmed in the APK; exact slider/color behavior still needs further recovery. Its DEX files contain class names indicating keymap editing and settings, normal-touch and trigger-group configuration, macro recording and operation/time-block editing, crosshair settings, and Shizuku user-service integration.
-
-Those names identify areas to investigate; they do not establish the exact behavior of every control. Each workflow must be inspected and documented before it is recreated. This project will use independent code rather than copying proprietary implementation code.
-
-### Non-negotiable compatibility goals
-
-- Preserve the reference app's keymap editor tools, trigger types, settings and interactions.
-- Preserve keymap settings and profile behavior.
-- Preserve macro recording, editing, trigger setup, saving/importing and playback behavior.
-- Preserve the virtual crosshair's available styles and settings.
-- Keep the sound/equalizer feature; document proposed upgrades before implementing them.
-- Keep overlays and background work lean; avoid unnecessary polling and animations.
-- Verify Shizuku support on the target Android/HyperOS version before relying on it.
-- Do not add any performance-tweak functionality.
+- No screen resolution, DPI, refresh-rate or other device tuning.
+- No copied GG activation process or hidden shell commands.
 
 ## Build
 
-GitHub Actions builds a debug APK on every push to main.
+GitHub Actions builds a debug APK on every push to `main`.
 
 1. Open the repository's Actions tab.
 2. Open the latest Android CI run.
-3. Download the 4W7W-Gaming-APK artifact after the run succeeds.
+3. Download the `4W7W-Gaming-APK` artifact after the run succeeds.
 
 ## Package
 
-- Application ID: com.w7w.gaming
+- Application ID: `com.w7w.gaming`
 - Minimum Android API: 26
 - Compile SDK: 35
 - Kotlin / Java target: 17
 
 ## Important
 
-Macro automation may be restricted by individual games' terms and can carry account enforcement risk. Compatibility and game-policy risks should be reviewed before using automation in online games.
+Macro automation may be restricted by individual games' terms and can carry account-enforcement risk. Review game-policy and compatibility risks before using automation in online games.
