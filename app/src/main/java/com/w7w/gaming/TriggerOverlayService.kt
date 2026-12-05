@@ -18,6 +18,9 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import android.widget.Toast
+import android.content.pm.PackageManager
+import rikka.shizuku.Shizuku
 
 /**
  * Feature-only trigger overlay. It listens only inside configured trigger areas
@@ -29,6 +32,12 @@ class TriggerOverlayService:Service(){
     private val overlays=mutableListOf<Pair<View,WindowManager.LayoutParams>>()
     private val active=mutableMapOf<String,Long>()
     private val repeats=mutableMapOf<String,Runnable>()
+    private val permissionListener=Shizuku.OnRequestPermissionResultListener { requestCode,result ->
+        if(requestCode==SHIZUKU_REQUEST){
+            if(result==PackageManager.PERMISSION_GRANTED)ShizukuInputBridge.bind(this){}
+            else Toast.makeText(this,"Shizuku permission is required for touch injection",Toast.LENGTH_LONG).show()
+        }
+    }
     override fun onCreate(){
         super.onCreate()
         if(Build.VERSION.SDK_INT>=26){
@@ -37,7 +46,11 @@ class TriggerOverlayService:Service(){
             startForeground(NOTIFICATION_ID,Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_compass).setContentTitle("4W7W keymap").setContentText("Touch trigger areas are active").setOngoing(true).build())
         }
         wm=getSystemService(WINDOW_SERVICE) as WindowManager
-        ShizukuInputBridge.bind(this){}
+        Shizuku.addRequestPermissionResultListener(permissionListener)
+        if(Shizuku.pingBinder()){
+            if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED)ShizukuInputBridge.bind(this){}
+            else Shizuku.requestPermission(SHIZUKU_REQUEST)
+        }else Toast.makeText(this,"Start Shizuku before enabling keymap",Toast.LENGTH_LONG).show()
         rebuild()
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
@@ -51,8 +64,13 @@ class TriggerOverlayService:Service(){
         KeymapRepository.all(this).forEach{component->
             val radius=(component.triggerRadius*dm.widthPixels).toInt().coerceAtLeast(32)
             val diameter=radius*2
+            val prefs=getSharedPreferences("4w7w_settings",MODE_PRIVATE)
+            val palette=intArrayOf(Color.WHITE,Color.BLACK,0xffff3030.toInt(),0xff20c45a.toInt(),0xffaa65ed.toInt(),0xffffdf76.toInt(),0xffff6b16.toInt(),0xff00d9df.toInt())
+            val color=palette[prefs.getInt("keymap_indicator_color",0).coerceIn(0,7)]
+            val alpha=prefs.getInt("keymap_indicator_alpha",90).coerceIn(0,100)
             val view=TextView(this).apply{
-                text="";setBackgroundColor(Color.TRANSPARENT)
+                text=""
+                background=if(prefs.getBoolean("keymap_show_indicator",true)) GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(color);this.alpha=alpha*255/100} else null
                 setOnTouchListener{_,event->
                     when(event.actionMasked){
                         MotionEvent.ACTION_DOWN->{triggerDown(component);true}
@@ -105,11 +123,12 @@ class TriggerOverlayService:Service(){
         overlays.forEach{(v,_)->try{wm?.removeView(v)}catch(_:Throwable){}}
         overlays.clear()
     }
-    override fun onDestroy(){removeAll();super.onDestroy()}
+    override fun onDestroy(){Shizuku.removeRequestPermissionResultListener(permissionListener);removeAll();super.onDestroy()}
     override fun onBind(intent:Intent?):IBinder?=null
     companion object{
         const val ACTION_STOP="com.w7w.gaming.STOP_KEYMAP_TRIGGERS"
         private const val CHANNEL="keymap_triggers"
         private const val NOTIFICATION_ID=4110
+        private const val SHIZUKU_REQUEST=410
     }
 }
