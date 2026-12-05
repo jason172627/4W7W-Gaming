@@ -30,8 +30,10 @@ class TriggerOverlayService:Service(){
     private val handler=Handler(Looper.getMainLooper())
     private var wm:WindowManager?=null
     private val overlays=mutableListOf<Pair<View,WindowManager.LayoutParams>>()
-    private val active=mutableMapOf<String,Long>()
+    private data class Held(val component:TouchComponent,val downTime:Long)
+    private val active=mutableMapOf<String,Held>()
     private val repeats=mutableMapOf<String,Runnable>()
+    private val pendingTaps=mutableSetOf<Runnable>()
     private val permissionListener=Shizuku.OnRequestPermissionResultListener { requestCode,result ->
         if(requestCode==SHIZUKU_REQUEST){
             if(result==PackageManager.PERMISSION_GRANTED)ShizukuInputBridge.bind(this){}
@@ -98,17 +100,17 @@ class TriggerOverlayService:Service(){
         if(!ShizukuInputBridge.isReady())return
         val (x,y)=target(c);val key=c.id.hashCode();val now=SystemClock.uptimeMillis()
         when(c.trigger){
-            TouchTrigger.PRESS->{if(ShizukuInputBridge.injectDown(key,x,y,now))active[c.id]=now}
+            TouchTrigger.PRESS->{if(ShizukuInputBridge.injectDown(key,x,y,now))active[c.id]=Held(c,now)}
             TouchTrigger.TAP->{tap(c,key,x,y)}
             TouchTrigger.TWICE_TAP->{tap(c,key,x,y);handler.postDelayed({tap(c,key+1,x,y)},(c.tapDurationMs+c.tapIntervalMs).toLong())}
-            TouchTrigger.CRAZY_TAP->{tap(c,key,x,y);val task=object:Runnable{override fun run(){if(!active.containsKey(c.id))return;tap(c,key+1,x,y);handler.postDelayed(this,c.tapIntervalMs.toLong())}};active[c.id]=now;repeats[c.id]=task;handler.postDelayed(task,c.tapIntervalMs.toLong())}
+            TouchTrigger.CRAZY_TAP->{tap(c,key,x,y);val task=object:Runnable{override fun run(){if(!active.containsKey(c.id))return;tap(c,key+1,x,y);handler.postDelayed(this,(c.tapDurationMs+c.tapIntervalMs).toLong())}};active[c.id]=Held(c,now);repeats[c.id]=task;handler.postDelayed(task,(c.tapDurationMs+c.tapIntervalMs).toLong())}
             TouchTrigger.RELEASE_TAP->{active[c.id]=now}
         }
     }
     private fun triggerUp(c:TouchComponent){
-        val (x,y)=target(c);val key=c.id.hashCode();val down=active.remove(c.id)
+        val (x,y)=target(c);val key=c.id.hashCode();val held=active.remove(c.id)
         when(c.trigger){
-            TouchTrigger.PRESS->{if(down!=null)ShizukuInputBridge.injectUp(key,x,y,down)}
+            TouchTrigger.PRESS->{if(held!=null)ShizukuInputBridge.injectUp(key,x,y,held.downTime)}
             TouchTrigger.RELEASE_TAP->{tap(c,key,x,y)}
             TouchTrigger.CRAZY_TAP->{repeats.remove(c.id)?.let{handler.removeCallbacks(it)}}
             else->{}
@@ -116,10 +118,18 @@ class TriggerOverlayService:Service(){
     }
     private fun tap(c:TouchComponent,key:Int,x:Float,y:Float){
         val down=SystemClock.uptimeMillis()
-        if(ShizukuInputBridge.injectDown(key,x,y,down))handler.postDelayed({ShizukuInputBridge.injectUp(key,x,y,down)},c.tapDurationMs.toLong())
+        if(ShizukuInputBridge.injectDown(key,x,y,down)){
+            lateinit var task:Runnable
+            task=Runnable{ShizukuInputBridge.injectUp(key,x,y,down);pendingTaps.remove(task)}
+            pendingTaps.add(task);handler.postDelayed(task,c.tapDurationMs.toLong())
+        }
     }
     private fun removeAll(){
-        repeats.values.forEach{handler.removeCallbacks(it)};repeats.clear();active.clear()
+        active.values.filter{it.component.trigger==TouchTrigger.PRESS}.forEach{held->
+            val (x,y)=target(held.component);ShizukuInputBridge.injectUp(held.component.id.hashCode(),x,y,held.downTime)
+        }
+        repeats.values.forEach{handler.removeCallbacks(it)};repeats.clear()
+        pendingTaps.forEach{handler.removeCallbacks(it)};pendingTaps.clear();active.clear()
         overlays.forEach{(v,_)->try{wm?.removeView(v)}catch(_:Throwable){}}
         overlays.clear()
     }
