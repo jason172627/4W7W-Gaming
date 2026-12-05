@@ -44,6 +44,7 @@ class KeymapActivity:Activity() {
         val bottomRow=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
         bottomRow.addView(tool("Share"){shareConfig()})
         bottomRow.addView(tool("Import"){importConfig()})
+        bottomRow.addView(tool("Profiles"){manageProfiles()})
         toolbar.addView(topRow,LinearLayout.LayoutParams(-1,dp(52)))
         toolbar.addView(bottomRow,LinearLayout.LayoutParams(-1,dp(38)))
         toolbar.background=GradientDrawable().apply{cornerRadius=dp(10).toFloat();setColor(orange)}
@@ -95,6 +96,49 @@ class KeymapActivity:Activity() {
             }catch(_:Throwable){Toast.makeText(this,"Could not read keymap file",Toast.LENGTH_LONG).show()}
         }
     }
+
+    private fun reloadActiveProfile(){
+        items.clear()
+        items.addAll(KeymapRepository.all(this))
+        selected=items.lastIndex.coerceAtLeast(0)
+        save()
+        stage.invalidate()
+        val prefs=getSharedPreferences("4w7w_settings",MODE_PRIVATE)
+        if(prefs.getBoolean("keymap_running",false)){
+            stopService(Intent(this,TriggerOverlayService::class.java).setAction(TriggerOverlayService.ACTION_STOP))
+            val service=Intent(this,TriggerOverlayService::class.java)
+            try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(service) else startService(service)}catch(_:Throwable){}
+        }
+    }
+
+    private fun manageProfiles(){
+        val profiles=KeymapRepository.profiles(this)
+        val active=KeymapRepository.activeProfile(this)
+        val labels=profiles.map{(if(it.id==active.id)"✓ " else "")+it.name}.toTypedArray()
+        android.app.AlertDialog.Builder(this).setTitle("Keymap configurations")
+            .setItems(labels){_,index->
+                KeymapRepository.selectProfile(this,profiles[index].id)
+                reloadActiveProfile()
+                Toast.makeText(this,"Selected "+profiles[index].name,Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton("New"){_,_->
+                val name=android.widget.EditText(this).apply{hint="Configuration name"}
+                android.app.AlertDialog.Builder(this).setTitle("New configuration").setView(name)
+                    .setNegativeButton("Cancel",null).setPositiveButton("Create"){_,_->KeymapRepository.createProfile(this,name.text.toString());reloadActiveProfile()}.show()
+            }
+            .setNeutralButton("Rename"){_,_->
+                val name=android.widget.EditText(this).apply{setText(active.name);setSelection(text.length)}
+                android.app.AlertDialog.Builder(this).setTitle("Rename configuration").setView(name)
+                    .setNegativeButton("Cancel",null).setPositiveButton("Save"){_,_->KeymapRepository.renameProfile(this,active.id,name.text.toString());stage.invalidate()}.show()
+            }
+            .setNegativeButton("Delete"){_,_->
+                if(profiles.size<=1){Toast.makeText(this,"Keep at least one configuration",Toast.LENGTH_SHORT).show()}
+                else android.app.AlertDialog.Builder(this).setTitle("Delete "+active.name+"?")
+                    .setMessage("Its saved components will be deleted.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Delete"){_,_->KeymapRepository.deleteProfile(this,active.id);reloadActiveProfile()}.show()
+            }.show()
+    }
+
     private fun save(){KeymapRepository.save(this,items)}
     private fun settings(){
         if(items.isEmpty())return
