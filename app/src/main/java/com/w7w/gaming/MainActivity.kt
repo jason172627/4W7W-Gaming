@@ -104,10 +104,10 @@ class MainActivity : Activity() {
         shizukuStatus=TextView(this).apply{textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8))};body.addView(shizukuStatus)
         body.addView(button("Connect / request Shizuku permission",panel){connectShizuku()})
         section(body,"OTHER FEATURES","Still under development; not presented as working yet.")
-        feature(body,"KEYMAP EDITOR","Not available in this test build")
-        feature(body,"KEYMAP SETTINGS","Not available in this test build")
-        feature(body,"MACRO","Not available in this test build")
-        feature(body,"SOUND / EQUALIZER","Not available in this test build")
+        feature(body,"KEYMAP EDITOR","Tap-point mapping for a physical keyboard is being integrated.")
+        feature(body,"KEYMAP SETTINGS","Target game package, indicator visibility, color and opacity.")
+        feature(body,"MACRO","Recorder and timeline editor are still under development.")
+        feature(body,"SOUND / EQUALIZER","Device output equalizer with band sliders and presets.")
         section(body,"NO PERFORMANCE TWEAKS","No RAM cleaner, CPU/GPU booster, game accelerator, network optimizer, task killer, display-size, DPI or refresh-rate changes.")
         page.addView(scroll,LinearLayout.LayoutParams(-1,0,1f));return page
     }
