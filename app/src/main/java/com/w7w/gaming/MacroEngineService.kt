@@ -3,6 +3,7 @@ package com.w7w.gaming
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
@@ -44,7 +45,9 @@ class MacroEngineService:Service() {
         if(Build.VERSION.SDK_INT>=26){
             val channel=NotificationChannel(CHANNEL,"4W7W Macro",NotificationManager.IMPORTANCE_LOW)
             (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
-            startForeground(ID,Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("4W7W Macro").setContentText("Macro feature active").setOngoing(true).build())
+            val stopIntent=PendingIntent.getBroadcast(this,REQUEST,Intent(this,MacroStopReceiver::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val notification=Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("4W7W Macro").setContentText("Macro feature active").addAction(android.R.drawable.ic_media_pause,"Stop recording",stopIntent).setOngoing(true).build()
+            startForeground(ID,notification)
         }
         Shizuku.addRequestPermissionResultListener(permissionListener)
     }
