@@ -70,7 +70,8 @@ object KeymapRepository {
                     triggerRadius=o.optDouble("r",.075).toFloat().coerceIn(.025f,.25f),
                     trigger=TouchTrigger.from(o.optString("type","TAP")),
                     tapDurationMs=o.optInt("duration",150).coerceIn(1,2000),
-                    tapIntervalMs=o.optInt("interval",150).coerceIn(1,2000)
+                    tapIntervalMs=o.optInt("interval",150).coerceIn(1,2000),
+                    macroId=o.optString("macroId","").ifBlank{null}
                 )
             }
             save(context,parsed);true
