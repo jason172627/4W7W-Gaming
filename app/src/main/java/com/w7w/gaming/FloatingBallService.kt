@@ -157,7 +157,7 @@ class FloatingBallService : Service() {
         if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("quick_enable_panel",true))
             addMenuRow(panel,"Start / Stop Keymap") { toggleKeymap() }
         addMenuRow(panel,"Macro") { notReady("Macro") }
-        addMenuRow(panel,"Sound / EQ") { openSoundSettings() }
+        addMenuRow(panel,"Sound effect") { openSoundSettings() }
         addMenuRow(panel,"Open 4W7W") { openApp() }
         addMenuRow(panel,"Hide floating ball") { stopSelf() }
         menu = panel
