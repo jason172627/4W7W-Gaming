@@ -26,25 +26,31 @@ class InputUserService : IInputBridge.Stub() {
     }
 
     override fun injectTap(x: Float, y: Float): Boolean = synchronized(lock) {
-        if (!x.isFinite() || !y.isFinite() || x < 0f || y < 0f) return@synchronized false
+        if (!valid(x,y)) return@synchronized false
         val down = SystemClock.uptimeMillis()
-        val downEvent = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0).apply {
-            source = InputDevice.SOURCE_TOUCHSCREEN
+        injectEvent(MotionEvent.ACTION_DOWN,x,y,down,down) &&
+            injectEvent(MotionEvent.ACTION_UP,x,y,down,down+42L)
+    }
+
+    override fun injectDown(x:Float,y:Float,downTime:Long):Boolean = synchronized(lock) {
+        if(!valid(x,y) || downTime<=0L) return@synchronized false
+        injectEvent(MotionEvent.ACTION_DOWN,x,y,downTime,SystemClock.uptimeMillis())
+    }
+
+    override fun injectUp(x:Float,y:Float,downTime:Long):Boolean = synchronized(lock) {
+        if(!valid(x,y) || downTime<=0L) return@synchronized false
+        injectEvent(MotionEvent.ACTION_UP,x,y,downTime,SystemClock.uptimeMillis())
+    }
+
+    private fun valid(x:Float,y:Float)=x.isFinite() && y.isFinite() && x>=0f && y>=0f
+
+    private fun injectEvent(action:Int,x:Float,y:Float,downTime:Long,eventTime:Long):Boolean {
+        val event=MotionEvent.obtain(downTime,eventTime,action,x,y,0).apply {
+            source=InputDevice.SOURCE_TOUCHSCREEN
         }
-        val upTime = down + 42L
-        val upEvent = MotionEvent.obtain(down, upTime, MotionEvent.ACTION_UP, x, y, 0).apply {
-            source = InputDevice.SOURCE_TOUCHSCREEN
-        }
-        try {
-            val downOk = injectMethod.invoke(manager, downEvent, INJECT_WAIT) as? Boolean ?: false
-            val upOk = injectMethod.invoke(manager, upEvent, INJECT_WAIT) as? Boolean ?: false
-            downOk && upOk
-        } catch (_: Throwable) {
-            false
-        } finally {
-            downEvent.recycle()
-            upEvent.recycle()
-        }
+        return try {
+            injectMethod.invoke(manager,event,INJECT_WAIT) as? Boolean ?: false
+        } catch(_:Throwable) { false } finally { event.recycle() }
     }
 
     override fun destroy() { System.exit(0) }
