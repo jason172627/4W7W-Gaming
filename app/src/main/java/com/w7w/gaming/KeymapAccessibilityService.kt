@@ -98,8 +98,21 @@ class KeymapAccessibilityService : AccessibilityService() {
         repeaters.remove(keyCode)?.let{handler.removeCallbacks(it)}
     }
 
-    override fun onAccessibilityEvent(event:AccessibilityEvent?) {}
-    override fun onInterrupt() {
+    override fun onAccessibilityEvent(event:AccessibilityEvent?) {
+        if(event?.eventType==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val target=getSharedPreferences("4w7w_settings",MODE_PRIVATE).getString("target_game_package","com.tencent.ig")
+            if(event.packageName?.toString()!=target) releaseAll()
+        }
+    }
+    override fun onInterrupt() { releaseAll() }
+
+    private fun releaseAll() {
+        active.forEach { (_,held) ->
+            if(held.mapping.trigger=="press" || held.mapping.trigger=="long_press") {
+                val p=screenPoint(held.mapping)
+                ShizukuInputBridge.injectUp(p.x,p.y,held.downTime)
+            }
+        }
         repeaters.values.forEach{handler.removeCallbacks(it)}
         repeaters.clear()
         active.clear()
