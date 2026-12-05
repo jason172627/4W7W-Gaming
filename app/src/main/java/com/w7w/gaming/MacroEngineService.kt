@@ -174,7 +174,7 @@ class MacroEngineService:Service() {
     }
 
     private fun finishRecording(){
-        if(!recording)return
+        if(!recording){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return}
         recording=false
         downTimes.toMap().forEach{(id,down)->ShizukuInputBridge.injectUp(KEY_BASE+id,0f,0f,down)}
         downTimes.clear()
