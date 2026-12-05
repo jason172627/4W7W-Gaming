@@ -30,7 +30,10 @@ class MainActivity : Activity() {
     private lateinit var choices:List<Button>
     private lateinit var colorButtons:List<Button>
     private val shizukuListener=Shizuku.OnRequestPermissionResultListener { code,result ->
-        if(code==SHIZUKU_REQUEST) updateShizukuStatus(result==PackageManager.PERMISSION_GRANTED)
+        if(code==SHIZUKU_REQUEST) {
+            if(result==PackageManager.PERMISSION_GRANTED) ShizukuInputBridge.bind(this) { ready -> if(::shizukuStatus.isInitialized) shizukuStatus.text=if(ready) "Connected • input bridge ready" else "Connected • input bridge unavailable" }
+            updateShizukuStatus(result==PackageManager.PERMISSION_GRANTED)
+        }
     }
 
     override fun onCreate(savedInstanceState:Bundle?) {
@@ -88,6 +91,10 @@ class MainActivity : Activity() {
         floatingStatus=TextView(this).apply{textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8))};body.addView(floatingStatus)
         body.addView(button("Show floating ball",red){startFloatingBall()})
         body.addView(button("Hide floating ball",panel){stopFloatingBall()})
+
+        section(body,"KEYMAP EDITOR","Place tap points over the game screen and bind each point to a physical keyboard key.")
+        body.addView(button("Open keymap editor",red){startActivity(Intent(this,KeymapActivity::class.java))})
+        body.addView(button("Enable keyboard input service",panel){startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))})
 
         section(body,"SHIZUKU ACCESS","Permission connection only. No GG activation routine or device-tuning commands are used.")
         shizukuStatus=TextView(this).apply{textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8))};body.addView(shizukuStatus)
@@ -159,7 +166,10 @@ class MainActivity : Activity() {
                 shizukuStatus.text="Open Shizuku and start its service, then return here.";return
             }
             if(Shizuku.isPreV11()){shizukuStatus.text="This Shizuku version is too old. Update Shizuku.";return}
-            if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED)updateShizukuStatus(true)else Shizuku.requestPermission(SHIZUKU_REQUEST)
+            if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED) {
+                ShizukuInputBridge.bind(this) { ready -> shizukuStatus.text=if(ready) "Connected • input bridge ready" else "Connected • permission granted; input bridge unavailable" }
+                updateShizukuStatus(true)
+            } else Shizuku.requestPermission(SHIZUKU_REQUEST)
         }catch(e:Exception){shizukuStatus.text="Shizuku is not ready: ${e.javaClass.simpleName}"}
     }
     private fun updateShizukuStatus(granted:Boolean?=null){
