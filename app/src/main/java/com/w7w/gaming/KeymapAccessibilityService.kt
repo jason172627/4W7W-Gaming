@@ -15,6 +15,7 @@ class KeymapAccessibilityService : AccessibilityService() {
     }
     override fun onKeyEvent(event:KeyEvent):Boolean {
         if(!getSharedPreferences("4w7w_settings",MODE_PRIVATE).getBoolean("keymap_enabled",true)) return false
+        if(!ShizukuInputBridge.isReady()) return false
         val mapping=KeymapRepository.all(this).firstOrNull { it.keyCode==event.keyCode } ?: return false
         if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0) {
             val size=Point()
