@@ -48,7 +48,7 @@ The backup layout also contains older controls (including hide-when-aiming and s
 
 ## Shizuku integration status
 
-The project now includes the official Shizuku API/provider and a permission-connection screen. At this stage it only checks the Shizuku binder and requests app permission. It does not start a UserService or execute shell commands yet. Any future service must be limited to input operations genuinely needed by keymap/macro features; GG's activation routine remains excluded.
+The project includes the official Shizuku API/provider and a dedicated UserService for touch down, move, up and tap injection. The same narrow input bridge is used by keymap triggers and macro recording/playback. It does not execute shell commands, kill processes, or change display/device settings. Runtime input behavior still requires testing on the target Android/HyperOS build; GG's activation routine remains excluded.
 
 
 ## Additional keymap and macro behavior recovered from resources
