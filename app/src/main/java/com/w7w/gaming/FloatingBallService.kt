@@ -153,7 +153,7 @@ class FloatingBallService : Service() {
         addMenuRow(panel,"Crosshair") { toggleCrosshair() }
         addMenuRow(panel,"Keymap editor") { openKeymap() }
         addMenuRow(panel,"Keymap settings") { openKeymapSettings() }
-        addMenuRow(panel,"Toggle keymap input") { toggleKeymap() }
+        addMenuRow(panel,"Start / Stop Keymap") { toggleKeymap() }
         addMenuRow(panel,"Macro") { notReady("Macro") }
         addMenuRow(panel,"Sound / EQ") { openSoundSettings() }
         addMenuRow(panel,"Open 4W7W") { openApp() }
@@ -225,9 +225,19 @@ class FloatingBallService : Service() {
 
     private fun toggleKeymap() {
         val prefs=getSharedPreferences(PREFS,MODE_PRIVATE)
-        val enabled=!prefs.getBoolean("keymap_enabled",true)
-        prefs.edit().putBoolean("keymap_enabled",enabled).apply()
-        Toast.makeText(this,if(enabled) "Keymap input enabled" else "Keymap input disabled",Toast.LENGTH_SHORT).show()
+        val running=prefs.getBoolean("keymap_running",false)
+        if(running){
+            stopService(Intent(this,TriggerOverlayService::class.java).setAction(TriggerOverlayService.ACTION_STOP))
+            prefs.edit().putBoolean("keymap_running",false).apply()
+            Toast.makeText(this,"Keymap stopped",Toast.LENGTH_SHORT).show()
+        }else{
+            val i=Intent(this,TriggerOverlayService::class.java)
+            try{
+                if(Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i)
+                prefs.edit().putBoolean("keymap_running",true).putBoolean("keymap_enabled",true).apply()
+                Toast.makeText(this,"Keymap started",Toast.LENGTH_SHORT).show()
+            }catch(_:Throwable){Toast.makeText(this,"Allow overlay permission and connect Shizuku",Toast.LENGTH_LONG).show()}
+        }
         collapseMenu()
     }
 
