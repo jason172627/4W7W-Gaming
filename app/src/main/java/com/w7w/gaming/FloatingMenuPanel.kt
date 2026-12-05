@@ -101,7 +101,7 @@ class FloatingMenuPanel(context: Context, actions: Actions) : FrameLayout(contex
             addView(HexIcon(context, symbol), LinearLayout.LayoutParams(dp(86), dp(92)))
             addView(TextView(context).apply {
                 text = label
-                textSize = 13f
+                textSize = 16f
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
                 setPadding(dp(2), dp(5), dp(2), 0)
