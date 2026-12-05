@@ -65,6 +65,7 @@ class MacroActivity:Activity(){
     }
 
     override fun onResume(){super.onResume();refresh()}
+    override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus && ::list.isInitialized)refresh()}
 
     private fun refresh(){
         list.removeAllViews()
