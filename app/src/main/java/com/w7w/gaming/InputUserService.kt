@@ -1,6 +1,5 @@
 package com.w7w.gaming
 
-import android.hardware.input.InputManager
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.InputEvent
@@ -21,7 +20,7 @@ class InputUserService : IInputBridge.Stub() {
     }
     private val injectMethod by lazy {
         val type = Class.forName("android.hardware.input.InputManager")
-        type.getDeclaredMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType).apply {
+        type.getDeclaredMethod("injectInputEvent", InputEvent::class.java, Int::class.javaPrimitiveType!!).apply {
             isAccessible = true
         }
     }
