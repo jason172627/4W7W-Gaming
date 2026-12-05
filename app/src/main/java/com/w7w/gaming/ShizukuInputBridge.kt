@@ -24,7 +24,8 @@ object ShizukuInputBridge {
         val serviceArgs = Shizuku.UserServiceArgs(ComponentName(app, InputUserService::class.java))
             .daemon(false)
             .processNameSuffix("input")
-            .version(1)
+            .tag("4w7w.input")
+            .version(2)
         val conn = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 remote = IInputBridge.Stub.asInterface(service)
