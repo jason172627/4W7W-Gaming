@@ -28,13 +28,15 @@ class FloatingBallService : Service() {
     private var wm: WindowManager? = null
     private var root: LinearLayout? = null
     private var params: WindowManager.LayoutParams? = null
-    private var menu: LinearLayout? = null
+    private var menu: FloatingMenuPanel? = null
     private var expanded = false
     private var downX = 0f
     private var downY = 0f
     private var startX = 0
     private var startY = 0
     private var dragged = false
+    private var savedBallX = 0
+    private var savedBallY = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -131,42 +133,32 @@ class FloatingBallService : Service() {
 
     private fun toggleMenu(container: LinearLayout, lp: WindowManager.LayoutParams, ball: TextView) {
         if (expanded) {
-            menu?.let { container.removeView(it) }
-            menu = null
-            expanded = false
-            lp.width = (52*resources.displayMetrics.density).toInt()
-            ball.text = "4"
-            try { wm?.updateViewLayout(container, lp) } catch (_: Exception) { }
+            collapseMenu()
             return
         }
-        val d = resources.displayMetrics.density
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((8*d).toInt(),(8*d).toInt(),(8*d).toInt(),(8*d).toInt())
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(24,26,31))
-                cornerRadius = 14*d
-                setStroke((1*d).toInt(), Color.rgb(75,78,86))
-            }
-            elevation = 10*d
-        }
-        addMenuRow(panel,"Crosshair") { toggleCrosshair() }
-        addMenuRow(panel,"Crosshair Settings") { openCrosshairSettings() }
-        addMenuRow(panel,"Keymap editor") { openKeymap() }
-        addMenuRow(panel,"Keymap settings") { openKeymapSettings() }
-        if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("quick_enable_panel",true))
-            addMenuRow(panel,"Start / Stop Keymap") { toggleKeymap() }
-        addMenuRow(panel,"Macro") { notReady("Macro") }
-        addMenuRow(panel,"Sound effect") { openSoundSettings() }
-        addMenuRow(panel,"Open 4W7W") { openApp() }
-        addMenuRow(panel,"Hide floating ball") { stopSelf() }
+        savedBallX = lp.x
+        savedBallY = lp.y
+        val panelWidth = (resources.displayMetrics.widthPixels * .56f).toInt()
+        val panelHeight = resources.displayMetrics.heightPixels
+        val panel = FloatingMenuPanel(this, FloatingMenuPanel.Actions(
+            home = { openApp() },
+            settings = { openKeymapSettings() },
+            close = { collapseMenu() },
+            editKeymap = { openKeymap() },
+            keymapSettings = { openKeymapSettings() },
+            macro = { notReady("Macro"); collapseMenu() },
+            crosshair = { toggleCrosshair() },
+            soundEffect = { openSoundSettings() },
+            toggleKeymap = { toggleKeymap() }
+        ))
+        ball.visibility = View.GONE
+        container.addView(panel, LinearLayout.LayoutParams(panelWidth, panelHeight))
         menu = panel
-        container.addView(panel, LinearLayout.LayoutParams((176*d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = (6*d).toInt()
-        })
         expanded = true
-        lp.width = (184*d).toInt()
-        ball.text = "×"
+        lp.width = panelWidth
+        lp.height = panelHeight
+        lp.x = 0
+        lp.y = 0
         try { wm?.updateViewLayout(container, lp) } catch (_: Exception) { }
     }
 
@@ -268,12 +260,16 @@ class FloatingBallService : Service() {
     private fun collapseMenu() {
         val c = root ?: return
         val lp = params ?: return
-        val ball = c.getChildAt(0) as? TextView ?: return
         menu?.let { c.removeView(it) }
         menu = null
         expanded = false
+        val ball = c.getChildAt(0) as? TextView ?: return
+        ball.visibility = View.VISIBLE
         ball.text = "4"
         lp.width = (52*resources.displayMetrics.density).toInt()
+        lp.height = WindowManager.LayoutParams.WRAP_CONTENT
+        lp.x = savedBallX.coerceAtLeast(0)
+        lp.y = savedBallY.coerceAtLeast(0)
         try { wm?.updateViewLayout(c, lp) } catch (_: Exception) { }
     }
 
