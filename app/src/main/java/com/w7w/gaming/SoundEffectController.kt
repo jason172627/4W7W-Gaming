@@ -67,25 +67,6 @@ object SoundEffectController {
         } catch (_:Throwable) { false }
     }
 
-    @Synchronized fun setPreset(context:Context,preset:Int):Boolean {
-        val count=bandCount(context)
-        if(count==0) return false
-        val values=IntArray(count) { index ->
-            val hz=centerFrequency(context,index)
-            when(preset) {
-                1 -> when { hz<150 -> 800; hz<500 -> 450; hz>8000 -> 150; else -> 0 }
-                2 -> when { hz<180 -> -250; hz in 250..4000 -> 550; hz>6000 -> 350; else -> 0 }
-                else -> 0
-            }
-        }
-        val r=range(context)
-        for(i in values.indices) {
-            values[i]=values[i].coerceIn(r[0],r[1])
-            if(!setBandGain(context,i,values[i])) return false
-        }
-        return true
-    }
-
     private fun applySavedGains(context:Context,eq:Equalizer) {
         val values=gains(context)
         val r=eq.bandLevelRange
