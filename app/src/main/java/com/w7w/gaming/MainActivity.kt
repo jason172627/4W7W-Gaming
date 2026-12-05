@@ -108,11 +108,11 @@ class MainActivity : Activity() {
         section(body,"SOUND / EQUALIZER","Device output equalizer with band controls and presets.")
         body.addView(button("Open sound settings",red){startActivity(Intent(this,SoundEffectActivity::class.java))})
 
-        section(body,"SHIZUKU ACCESS","Permission connection only. No GG activation routine or device-tuning commands are used.")
+        section(body,"SHIZUKU ACCESS","Used only for the touch injection required by keymap controls. No GG activation routine or device-tuning commands are used.")
         shizukuStatus=TextView(this).apply{textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8))};body.addView(shizukuStatus)
         body.addView(button("Connect / request Shizuku permission",panel){connectShizuku()})
         section(body,"OTHER FEATURES","Still under development; not presented as working yet.")
-        feature(body,"KEYMAP EDITOR","Tap-point mapping for a physical keyboard is being integrated.")
+        feature(body,"KEYMAP EDITOR","Tap-point keyboard mappings with selectable trigger types.")
         feature(body,"KEYMAP SETTINGS","Target game package, indicator visibility, color and opacity.")
         feature(body,"MACRO","Recorder and timeline editor are still under development.")
         feature(body,"SOUND / EQUALIZER","Device output equalizer with band sliders and presets.")
