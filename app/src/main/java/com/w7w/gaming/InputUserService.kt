@@ -5,7 +5,6 @@ import android.view.InputDevice
 import android.view.InputEvent
 import android.view.MotionEvent
 import java.util.LinkedHashMap
-import kotlin.math.abs
 
 /**
  * Shizuku user service. Only synthesizes touch events required by mapped keys/macros.
@@ -46,8 +45,7 @@ class InputUserService : IInputBridge.Stub() {
 
     private fun injectDownLocked(key:Int,x:Float,y:Float,downTime:Long,eventTime:Long):Boolean {
         if(active.containsKey(key)) return false
-        val id=pointerId(key)
-        if(active.values.any{it.id==id}) return false
+        val id=(0..30).firstOrNull{candidate->active.values.none{it.id==candidate}} ?: return false
         if(active.isEmpty()) gestureDownTime=downTime
         val next=Pointer(id,x,y)
         val points=active.values.toMutableList().apply{add(next)}
@@ -96,7 +94,6 @@ class InputUserService : IInputBridge.Stub() {
         finally{event.recycle()}
     }
 
-    private fun pointerId(key:Int):Int = if(key==TAP_POINTER) 31 else abs(key)%31
     private fun valid(x:Float,y:Float)=x.isFinite() && y.isFinite() && x>=0f && y>=0f
 
     override fun destroy(){System.exit(0)}
