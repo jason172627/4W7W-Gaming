@@ -35,7 +35,7 @@ class KeymapActivity:Activity() {
         stage=EditorStage()
         root.addView(stage,FrameLayout.LayoutParams(-1,-1))
         val toolbar=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER;setBackgroundColor(orange);elevation=dp(8).toFloat()}
-        toolbar.addView(tool("Exit"){finish()})
+        toolbar.addView(tool("Exit"){save();val i=Intent(this,TriggerOverlayService::class.java);try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i);getSharedPreferences("4w7w_settings",MODE_PRIVATE).edit().putBoolean("keymap_running",true).apply()}catch(_:Throwable){Toast.makeText(this,"Could not start keymap overlay",Toast.LENGTH_LONG).show()};finish()})
         toolbar.addView(tool("Add component"){addComponent()})
         toolbar.addView(tool("Save"){save();Toast.makeText(this@KeymapActivity,"Keymap saved",Toast.LENGTH_SHORT).show()})
         toolbar.addView(tool("Share"){Toast.makeText(this@KeymapActivity,"Share is being connected to the original configuration format",Toast.LENGTH_LONG).show()})
