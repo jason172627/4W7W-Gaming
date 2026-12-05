@@ -74,6 +74,6 @@ class KeymapSettingsActivity:Activity(){
     }
     private fun button(t:String,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;setTextColor(Color.WHITE);textSize=18f;setOnClickListener{action()}}
     private fun setAlpha(v:Int){prefs.edit().putInt("keymap_indicator_alpha",v).apply();updatePreview();refreshOverlay()}
-    private fun updatePreview(){val v=prefs.getInt("keymap_indicator_alpha",90).coerceIn(0,100);alphaLabel.text="Indicator Alpha    $v.0";preview.alpha=v/100f}
+    private fun updatePreview(){val v=prefs.getInt("keymap_indicator_alpha",90).coerceIn(0,100);alphaLabel.text="Indicator Alpha    $v.0";preview.alpha=v/100f;val color=colors[prefs.getInt("keymap_indicator_color",0).coerceIn(0,7)];preview.background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(color);setStroke(dp(3),Color.WHITE,dp(3).toFloat(),dp(2).toFloat())}}
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
 }
