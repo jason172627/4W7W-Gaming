@@ -151,6 +151,7 @@ class FloatingBallService : Service() {
             elevation = 10*d
         }
         addMenuRow(panel,"Crosshair") { toggleCrosshair() }
+        addMenuRow(panel,"Crosshair Settings") { openCrosshairSettings() }
         addMenuRow(panel,"Keymap editor") { openKeymap() }
         addMenuRow(panel,"Keymap settings") { openKeymapSettings() }
         addMenuRow(panel,"Start / Stop Keymap") { toggleKeymap() }
@@ -210,6 +211,11 @@ class FloatingBallService : Service() {
                 Toast.makeText(this, "Crosshair on", Toast.LENGTH_SHORT).show()
             } catch (_: Exception) { Toast.makeText(this, "Open 4W7W to enable overlay permission", Toast.LENGTH_LONG).show() }
         }
+        collapseMenu()
+    }
+
+    private fun openCrosshairSettings() {
+        startActivity(Intent(this,CrosshairSettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         collapseMenu()
     }
 
