@@ -129,7 +129,7 @@ class TriggerOverlayService:Service(){
             val (x,y)=target(held.component);ShizukuInputBridge.injectUp(held.component.id.hashCode(),x,y,held.downTime)
         }
         repeats.values.forEach{handler.removeCallbacks(it)};repeats.clear()
-        pendingTaps.forEach{handler.removeCallbacks(it)};pendingTaps.clear();active.clear()
+        active.clear()
         overlays.forEach{(v,_)->try{wm?.removeView(v)}catch(_:Throwable){}}
         overlays.clear()
     }
