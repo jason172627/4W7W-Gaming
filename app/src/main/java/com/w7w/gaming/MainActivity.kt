@@ -95,6 +95,10 @@ class MainActivity : Activity() {
         section(body,"KEYMAP EDITOR","Place tap points over the game screen and bind each point to a physical keyboard key.")
         body.addView(button("Open keymap editor",red){startActivity(Intent(this,KeymapActivity::class.java))})
         body.addView(button("Enable keyboard input service",panel){startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))})
+        body.addView(button("Keymap settings",panel){startActivity(Intent(this,KeymapSettingsActivity::class.java))})
+
+        section(body,"SOUND / EQUALIZER","Device output equalizer with band controls and presets.")
+        body.addView(button("Open sound settings",red){startActivity(Intent(this,SoundEffectActivity::class.java))})
 
         section(body,"SHIZUKU ACCESS","Permission connection only. No GG activation routine or device-tuning commands are used.")
         shizukuStatus=TextView(this).apply{textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8))};body.addView(shizukuStatus)
