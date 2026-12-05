@@ -55,6 +55,7 @@ object ShizukuInputBridge {
 
     fun injectDown(keyCode:Int,x:Float,y:Float,downTime:Long):Boolean = try { remote?.injectDown(keyCode,x,y,downTime)==true } catch(_:Throwable){false}
     fun injectUp(keyCode:Int,x:Float,y:Float,downTime:Long):Boolean = try { remote?.injectUp(keyCode,x,y,downTime)==true } catch(_:Throwable){false}
+    fun injectMove(keyCode:Int,x:Float,y:Float):Boolean = try { remote?.injectMove(keyCode,x,y)==true } catch(_:Throwable){false}
 
     @Synchronized
     fun unbind(context: Context) {
