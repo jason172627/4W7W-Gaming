@@ -2,6 +2,7 @@ package com.w7w.gaming
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -12,6 +13,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import rikka.shizuku.Shizuku
 
 class MainActivity : Activity() {
     private val bg=Color.rgb(12,13,16); private val panel=Color.rgb(25,27,32)
@@ -19,12 +21,18 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("4w7w_settings",MODE_PRIVATE) }
     private var style=1
     private lateinit var status:TextView
+    private lateinit var shizukuStatus:TextView
     private lateinit var choices:List<Button>
+    private val shizukuListener=Shizuku.OnRequestPermissionResultListener { code, result ->
+        if(code==SHIZUKU_REQUEST) updateShizukuStatus(result==PackageManager.PERMISSION_GRANTED)
+    }
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState); style=prefs.getInt("crosshair_style",1).coerceIn(1,6)
+        Shizuku.addRequestPermissionResultListener(shizukuListener)
         window.statusBarColor=bg; window.navigationBarColor=bg; setContentView(screen()); refresh()
     }
-    override fun onResume(){ super.onResume(); if(::status.isInitialized) updateStatus() }
+    override fun onResume(){ super.onResume(); if(::status.isInitialized) updateStatus(); if(::shizukuStatus.isInitialized) updateShizukuStatus() }
+    override fun onDestroy(){ Shizuku.removeRequestPermissionResultListener(shizukuListener);super.onDestroy() }
     private fun screen():View {
         val page=LinearLayout(this).apply { orientation=1;setBackgroundColor(bg);setPadding(dp(20),dp(28),dp(20),dp(24)) }
         val scroll=ScrollView(this); val body=LinearLayout(this).apply { orientation=1 };scroll.addView(body)
@@ -44,6 +52,9 @@ class MainActivity : Activity() {
         body.addView(grid)
         body.addView(button("Enable crosshair",red){ enable() })
         body.addView(button("Disable crosshair",panel){ disable() })
+        section(body,"SHIZUKU ACCESS","Connect only to obtain permission for feature-specific input operations. No device-tuning commands are used.")
+        shizukuStatus=TextView(this).apply { textSize=12f;setTextColor(muted);setPadding(0,dp(4),0,dp(8)) };body.addView(shizukuStatus)
+        body.addView(button("Connect / request Shizuku permission",panel){ connectShizuku() })
         section(body,"OTHER FEATURES","These features are not marked ready until their original behavior has been implemented and checked.")
         feature(body,"KEYMAP EDITOR","Not available in this test build")
         feature(body,"KEYMAP SETTINGS","Not available in this test build")
@@ -76,10 +87,34 @@ class MainActivity : Activity() {
         stopService(Intent(this,CrosshairOverlayService::class.java))
         prefs.edit().putBoolean("crosshair_running",false).apply();updateStatus()
     }
+    private fun connectShizuku(){
+        try {
+            if(!Shizuku.pingBinder()) {
+                val launch=packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                if(launch!=null) startActivity(launch) else startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/")))
+                shizukuStatus.text="Open Shizuku and start its service, then return here."
+                return
+            }
+            if(Shizuku.isPreV11()){shizukuStatus.text="This Shizuku version is too old. Update Shizuku.";return}
+            if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED) updateShizukuStatus(true)
+            else Shizuku.requestPermission(SHIZUKU_REQUEST)
+        } catch(e:Exception) { shizukuStatus.text="Shizuku is not ready: ${e.javaClass.simpleName}" }
+    }
+    private fun updateShizukuStatus(granted:Boolean?=null){
+        if(!::shizukuStatus.isInitialized)return
+        try {
+            shizukuStatus.text=when {
+                !Shizuku.pingBinder() -> "Shizuku service not connected"
+                granted==true || Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED -> "Connected • permission granted"
+                else -> "Connected • permission not granted"
+            }
+        } catch(_:Exception) { shizukuStatus.text="Shizuku service not connected" }
+    }
     private fun refresh(){ if(!::choices.isInitialized)return;choices.forEachIndexed{n,b->b.setTextColor(if(n+1==style)Color.WHITE else muted);b.setBackgroundColor(if(n+1==style)red else panel)};updateStatus() }
     private fun updateStatus(){
         if(!::status.isInitialized)return
         status.text=if(!Settings.canDrawOverlays(this)) "Overlay permission required" else if(prefs.getBoolean("crosshair_running",false)) "Crosshair active • Type $style" else "Crosshair off • Type $style selected"
     }
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
+    companion object { private const val SHIZUKU_REQUEST=4108 }
 }
