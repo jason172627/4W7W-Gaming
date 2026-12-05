@@ -2,141 +2,131 @@ package com.w7w.gaming
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.PointF
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Paint
 import android.os.Bundle
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import kotlin.math.hypot
 
 class KeymapActivity:Activity() {
-    private val red=Color.rgb(205,45,55)
-    private val white=Color.WHITE
-    private val muted=0xFFD6D6D6.toInt()
-    private val mappings=mutableListOf<TapKeyMapping>()
-    private var pending:PointF?=null
-    private lateinit var root:FrameLayout
-    private lateinit var hint:TextView
-    private lateinit var list:LinearLayout
-    private var pendingMarker:TextView?=null
-    private val savedMarkers=mutableListOf<View>()
-
+    private val items=mutableListOf<TouchComponent>()
+    private var selected=0
+    private var placement=""
+    private lateinit var stage:EditorStage
+    private lateinit var panel:LinearLayout
+    private val orange=0xfff47716.toInt()
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        mappings.addAll(KeymapRepository.all(this))
-        window.setBackgroundDrawableResource(android.R.color.transparent)
+        items.addAll(KeymapRepository.all(this))
         window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-        window.setDimAmount(0f)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility=(View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
-        root=FrameLayout(this).apply{setBackgroundColor(0x66000000)}
-        root.setOnTouchListener { _,event ->
-            if(event.action==MotionEvent.ACTION_UP && event.y>dp(92) && event.y<root.height-list.height) {
-                val x=(event.x/root.width).coerceIn(0f,1f)
-                val y=(event.y/root.height).coerceIn(0f,1f)
-                pendingMarker?.let { root.removeView(it) }
-                pending=PointF(x,y)
-                hint.text="Now press a key on your physical keyboard to bind this position. Tap elsewhere to choose another position."
-                showPendingMarker(event.x,event.y)
-            }
-            true
-        }
-        val top=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(14),dp(10),dp(14),dp(10));background=panelBackground()}
-        top.addView(TextView(this).apply{text="4W7W • KEYMAP EDITOR";textSize=14f;setTextColor(white);typeface=android.graphics.Typeface.DEFAULT_BOLD})
-        hint=TextView(this).apply{text="Tap a position on the screen, then press the physical keyboard key you want to bind.";textSize=11f;setTextColor(muted);setPadding(0,dp(5),0,0)}
-        top.addView(hint)
-        root.addView(top,FrameLayout.LayoutParams(-1,-2,Gravity.TOP))
-        list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(8),dp(10),dp(8));background=panelBackground()}
-        val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-        controls.addView(action("Clear all",false){mappings.clear();KeymapRepository.save(this@KeymapActivity,mappings);refreshList();renderSavedMarkers()})
-        controls.addView(action("Done",true){KeymapRepository.save(this@KeymapActivity,mappings);finish()})
-        list.addView(controls)
-        root.addView(list,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+        val root=FrameLayout(this).apply{setBackgroundColor(0x55000000)}
+        stage=EditorStage()
+        root.addView(stage,FrameLayout.LayoutParams(-1,-1))
+        val toolbar=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER;setBackgroundColor(orange);elevation=dp(8).toFloat()}
+        toolbar.addView(tool("Exit"){finish()})
+        toolbar.addView(tool("Add component"){addComponent()})
+        toolbar.addView(tool("Save"){save();Toast.makeText(this@KeymapActivity,"Keymap saved",Toast.LENGTH_SHORT).show()})
+        toolbar.addView(tool("Share"){Toast.makeText(this@KeymapActivity,"Share is being connected to the original configuration format",Toast.LENGTH_LONG).show()})
+        toolbar.addView(tool("Import"){Toast.makeText(this@KeymapActivity,"Import is being connected to the original configuration format",Toast.LENGTH_LONG).show()})
+        root.addView(toolbar,FrameLayout.LayoutParams(-1,dp(58),Gravity.TOP))
         setContentView(root)
-        refreshList()
-        root.post { renderSavedMarkers() }
-        if(!ShizukuInputBridge.isReady()) Toast.makeText(this,"Connect Shizuku and enable the 4W7W keyboard accessibility service before using mappings.",Toast.LENGTH_LONG).show()
     }
-
-    override fun onKeyDown(keyCode:Int,event:KeyEvent):Boolean {
-        val point=pending ?: return super.onKeyDown(keyCode,event)
-        if(keyCode==KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode,event)
-        mappings.removeAll{it.keyCode==keyCode}
-        mappings.add(TapKeyMapping(keyCode,point.x,point.y))
-        pendingMarker?.text=KeymapRepository.keyName(keyCode)
-        pendingMarker=null
-        pending=null
-        KeymapRepository.save(this,mappings)
-        hint.text="Bound "+KeymapRepository.keyName(keyCode)+". Tap another position to add a key."
-        refreshList()
-        return true
+    private fun tool(label:String,action:()->Unit)=TextView(this).apply{
+        text=label;textSize=13f;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setPadding(dp(10),0,dp(10),0)
+        setOnClickListener{action()}
+        layoutParams=LinearLayout.LayoutParams(0,-1,1f)
     }
-
-    private fun renderSavedMarkers() {
-        savedMarkers.forEach { root.removeView(it) }; savedMarkers.clear()
-        val prefs=getSharedPreferences("4w7w_settings",MODE_PRIVATE)
-        if(!prefs.getBoolean("keymap_show_indicator",true)) return
-        val palette=intArrayOf(Color.WHITE,0xFFFF3B30.toInt(),0xFF34C759.toInt(),0xFF00A8FF.toInt(),0xFFFFD60A.toInt())
-        val color=palette[prefs.getInt("keymap_indicator_color",0).coerceIn(0,palette.lastIndex)]
-        val alpha=prefs.getInt("keymap_indicator_alpha",85).coerceIn(0,100)/100f
-        mappings.forEach { mapping ->
-            val marker=TextView(this).apply{text=KeymapRepository.keyName(mapping.keyCode);gravity=Gravity.CENTER;textSize=9f;setTextColor(if(color==Color.WHITE)Color.BLACK else Color.WHITE);background=markerBackground(color);this.alpha=alpha}
-            root.addView(marker,1,FrameLayout.LayoutParams(dp(42),dp(30)).apply{leftMargin=(mapping.x*root.width-dp(21)).toInt();topMargin=(mapping.y*root.height-dp(15)).toInt()})
-            savedMarkers.add(marker)
+    private fun addComponent(){
+        AlertDialog.Builder(this).setTitle("Add component")
+            .setItems(arrayOf("Tap Location","Trigger Area")){_,which->
+                if(items.isEmpty())items.add(TouchComponent())
+                selected=(selected.coerceIn(0,items.lastIndex))
+                placement=if(which==0)"target" else "trigger"
+                stage.invalidate()
+                Toast.makeText(this,if(which==0)"Touch the game screen to place Tap Location" else "Touch the game screen to place Trigger Area",Toast.LENGTH_LONG).show()
+            }.show()
+    }
+    private fun save(){KeymapRepository.save(this,items)}
+    private fun settings(){
+        if(items.isEmpty())return
+        val c=items[selected]
+        val content=LinearLayout(this).apply{orientation=1;setPadding(dp(20),dp(12),dp(20),dp(8));setBackgroundColor(orange)}
+        content.addView(TextView(this).apply{text="Configuration";textSize=18f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)})
+        content.addView(TextView(this).apply{text="Introduction";textSize=13f;setTextColor(Color.WHITE);setPadding(0,dp(14),0,dp(5))})
+        content.addView(TextView(this).apply{text="Simulates screen touching with different types to choose from";textSize=11f;setTextColor(Color.WHITE)})
+        content.addView(TextView(this).apply{text="Types";textSize=12f;setTextColor(Color.WHITE);setPadding(0,dp(14),0,dp(5))})
+        val labels=listOf("Press","Tap","Crazy Tap","Twice Tap","Release Tap")
+        val group=android.widget.RadioGroup(this).apply{orientation=0}
+        val radios=labels.mapIndexed{index,label->android.widget.RadioButton(this).apply{text=label;textSize=10f;setTextColor(Color.WHITE);buttonTintList=android.content.res.ColorStateList.valueOf(Color.WHITE);id=index+1;isChecked=c.trigger.ordinal==index}}
+        radios.forEach{group.addView(it)}
+        content.addView(group)
+        val duration=settingSlider(content,"Tap Duration(ms)",1,2000,c.tapDurationMs)
+        val interval=settingSlider(content,"Tap Interval(ms)",1,2000,c.tapIntervalMs)
+        interval.visibility=if(c.trigger==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
+        group.setOnCheckedChangeListener{_,id->
+            val type=TouchTrigger.values()[(id-1).coerceIn(0,4)]
+            items[selected]=items[selected].copy(trigger=type)
+            interval.visibility=if(type==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
         }
-    }
-
-    private fun showPendingMarker(x:Float,y:Float) {
-        val marker=TextView(this).apply{text="?";gravity=Gravity.CENTER;textSize=13f;setTextColor(white);background=markerBackground(red)}
-        pendingMarker=marker
-        root.addView(marker,FrameLayout.LayoutParams(dp(32),dp(32)).apply{leftMargin=(x-dp(16)).toInt();topMargin=(y-dp(16)).toInt()})
-    }
-
-    private fun refreshList() {
-        while(list.childCount>1) list.removeViewAt(1)
-        mappings.forEach { mapping ->
-            val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-            row.addView(TextView(this).apply{
-                text=KeymapRepository.keyName(mapping.keyCode)+"  •  "+(mapping.x*100).toInt()+"%, "+(mapping.y*100).toInt()+"%"
-                textSize=11f;setTextColor(white)
-            },LinearLayout.LayoutParams(0,dp(34),1f))
-            row.addView(action(mapping.trigger.uppercase(),false){chooseTrigger(mapping)})
-            row.addView(action("×",false){mappings.remove(mapping);KeymapRepository.save(this@KeymapActivity,mappings);refreshList();renderSavedMarkers()})
-            list.addView(row)
-        }
-        if(mappings.isEmpty()) list.addView(TextView(this).apply{text="No keys mapped yet";textSize=11f;setTextColor(muted);setPadding(dp(4),dp(5),0,dp(5))})
-    }
-
-    private fun chooseTrigger(mapping:TapKeyMapping) {
-        val labels=arrayOf("Tap","Press","Up Trigger","Down / Up","Long Press","Crazy Tap")
-        val modes=arrayOf("tap","press","up","down_up","long_press","crazy_tap")
-        AlertDialog.Builder(this).setTitle("Trigger type").setItems(labels){_,which->
-            if(modes[which]=="crazy_tap") {
-                val intervals=arrayOf("60 ms","80 ms","100 ms","150 ms","200 ms")
-                val values=intArrayOf(60,80,100,150,200)
-                AlertDialog.Builder(this).setTitle("Crazy Tap interval").setItems(intervals){_,i->updateMapping(mapping.copy(trigger=modes[which],intervalMs=values[i]))}.show()
-            } else updateMapping(mapping.copy(trigger=modes[which]))
+        AlertDialog.Builder(this).setView(content).setPositiveButton("CLOSE"){_,_-> 
+            items[selected]=items[selected].copy(tapDurationMs=duration.progress.coerceAtLeast(1),tapIntervalMs=interval.progress.coerceAtLeast(1))
+            save();stage.invalidate()
         }.show()
     }
-    private fun updateMapping(updated:TapKeyMapping) {
-        val index=mappings.indexOfFirst{it.keyCode==updated.keyCode}
-        if(index>=0){mappings[index]=updated;KeymapRepository.save(this,mappings);refreshList()}
+    private fun settingSlider(parent:LinearLayout,title:String,min:Int,max:Int,value:Int):SeekBar{
+        parent.addView(TextView(this).apply{text=title+"   "+value.toFloat();textSize=12f;setTextColor(Color.WHITE);setPadding(0,dp(12),0,0)})
+        return SeekBar(this).apply{this.max=max-min;progress=(value-min).coerceIn(0,this.max);progressTintList=android.content.res.ColorStateList.valueOf(Color.WHITE);thumbTintList=android.content.res.ColorStateList.valueOf(Color.WHITE);parent.addView(this)}
     }
-
-    private fun action(text:String,primary:Boolean,click:()->Unit)=Button(this).apply{
-        this.text=text;isAllCaps=false;textSize=11f;setTextColor(white)
-        background=GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(if(primary)red else 0xFF34373E.toInt())}
-        setOnClickListener{click()}
+    private inner class EditorStage:View(this){
+        private val p=Paint(3)
+        override fun onDraw(canvas:Canvas){
+            super.onDraw(canvas)
+            val w=width.toFloat();val h=height.toFloat()
+            items.forEachIndexed{index,c->
+                val tx=c.targetX*w;val ty=c.targetY*h;val gx=c.triggerX*w;val gy=c.triggerY*h
+                p.color=0xffff8b2b.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat()
+                canvas.drawCircle(tx,ty,dp(17).toFloat(),p)
+                p.style=Paint.Style.FILL;p.textSize=dp(10).toFloat();canvas.drawText("Tap",tx-dp(12),ty-dp(22),p)
+                p.color=orange;p.alpha=170;canvas.drawCircle(gx,gy,c.triggerRadius*w,p);p.alpha=255
+                p.color=Color.rgb(65,110,255);for(a in 0..3){val angle=a*Math.PI/2;canvas.drawCircle(gx+(kotlin.math.cos(angle)*c.triggerRadius*w).toFloat(),gy+(kotlin.math.sin(angle)*c.triggerRadius*w).toFloat(),dp(6).toFloat(),p)}
+                p.color=Color.WHITE;p.textSize=dp(12).toFloat();canvas.drawText("Trigger Area",gx-dp(32),gy+dp(4),p)
+                if(index==selected){
+                    p.color=orange;p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();canvas.drawCircle(tx,ty,dp(22).toFloat(),p)
+                }
+            }
+            if(placement.isNotEmpty()){
+                p.color=Color.WHITE;p.textSize=dp(13).toFloat();canvas.drawText(if(placement=="target")"Place Tap Location" else "Place Trigger Area",dp(18).toFloat(),height-dp(24).toFloat(),p)
+            }
+        }
+        override fun onTouchEvent(e:MotionEvent):Boolean{
+            if(e.action==MotionEvent.ACTION_UP){
+                if(placement.isNotEmpty()&&items.isNotEmpty()){
+                    val c=items[selected]
+                    items[selected]=if(placement=="target")c.copy(targetX=e.x/width,targetY=e.y/height) else c.copy(triggerX=e.x/width,triggerY=e.y/height)
+                    placement="";invalidate();return true
+                }
+                if(items.isNotEmpty()){
+                    val c=items[selected]
+                    val tx=c.targetX*width;val ty=c.targetY*height
+                    val gx=c.triggerX*width;val gy=c.triggerY*height
+                    if(hypot(e.x-tx,e.y-ty)<dp(28)){settings();return true}
+                    if(hypot(e.x-gx,e.y-gy)<c.triggerRadius*width+dp(18)){settings();return true}
+                }
+            }
+            return true
+        }
     }
-    private fun panelBackground()=GradientDrawable().apply{cornerRadius=dp(12).toFloat();setColor(0xEE17191E.toInt());setStroke(dp(1),0xFF5B5E66.toInt())}
-    private fun markerBackground(color:Int)=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(color);setStroke(dp(2),white)}
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
 }
