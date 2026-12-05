@@ -144,6 +144,7 @@ class KeymapActivity:Activity() {
         intervalBlock=interval
         content.addView(interval)
         interval.visibility=if(chosen==TouchTrigger.CRAZY_TAP)View.VISIBLE else View.GONE
+        content.addView(View(this),LinearLayout.LayoutParams(-1,0,1f))
         val close=TextView(this).apply{text="CLOSE";textSize=13f;gravity=Gravity.CENTER;setTextColor(orange);background=GradientDrawable().apply{cornerRadius=dp(8).toFloat();setColor(Color.WHITE)};setPadding(dp(18),dp(10),dp(18),dp(10));setOnClickListener{
             items[selected]=current.copy(trigger=chosen,tapDurationMs=durationSeek.progress+1,tapIntervalMs=intervalSeek.progress+1)
             save();stage.invalidate();dialog.dismiss()
@@ -151,7 +152,7 @@ class KeymapActivity:Activity() {
         content.addView(close,LinearLayout.LayoutParams(dp(112),dp(44)).apply{gravity=Gravity.END;topMargin=dp(14)})
         dialog.setContentView(content)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.5f).toInt(),-1)
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.59f).toInt(),-1)
         dialog.window?.setGravity(Gravity.END)
         dialog.show()
         dialog.window?.setLayout((resources.displayMetrics.widthPixels*.5f).toInt(),-1)
