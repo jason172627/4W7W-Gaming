@@ -92,38 +92,82 @@ class KeymapActivity:Activity() {
     }
     private inner class EditorStage:View(this){
         private val p=Paint(3)
+        private var dragMode=""
+        private var downX=0f
+        private var downY=0f
+        private var startRadius=.075f
+        private var startComponent:TouchComponent?=null
+        private fun dist(x:Float,y:Float,a:Float,b:Float)=hypot(x-a,y-b)
         override fun onDraw(canvas:Canvas){
             super.onDraw(canvas)
             val w=width.toFloat();val h=height.toFloat()
             items.forEachIndexed{index,c->
-                val tx=c.targetX*w;val ty=c.targetY*h;val gx=c.triggerX*w;val gy=c.triggerY*h
-                p.color=0xffff8b2b.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat()
+                val tx=c.targetX*w;val ty=c.targetY*h;val gx=c.triggerX*w;val gy=c.triggerY*h;val radius=c.triggerRadius*w
+                p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();p.color=0xffff8b2b.toInt()
                 canvas.drawCircle(tx,ty,dp(17).toFloat(),p)
                 p.style=Paint.Style.FILL;p.textSize=dp(10).toFloat();canvas.drawText("Tap",tx-dp(12),ty-dp(22),p)
-                p.color=orange;p.alpha=170;canvas.drawCircle(gx,gy,c.triggerRadius*w,p);p.alpha=255
-                p.color=Color.rgb(65,110,255);for(a in 0..3){val angle=a*Math.PI/2;canvas.drawCircle(gx+(kotlin.math.cos(angle)*c.triggerRadius*w).toFloat(),gy+(kotlin.math.sin(angle)*c.triggerRadius*w).toFloat(),dp(6).toFloat(),p)}
+                p.color=orange;p.alpha=165;canvas.drawCircle(gx,gy,radius,p);p.alpha=255
+                p.color=0xff416eff.toInt()
+                for(a in 0..3){val angle=a*Math.PI/2;canvas.drawCircle(gx+(kotlin.math.cos(angle)*radius).toFloat(),gy+(kotlin.math.sin(angle)*radius).toFloat(),dp(6).toFloat(),p)}
                 p.color=Color.WHITE;p.textSize=dp(12).toFloat();canvas.drawText("Trigger Area",gx-dp(32),gy+dp(4),p)
-                if(index==selected){
-                    p.color=orange;p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();canvas.drawCircle(tx,ty,dp(22).toFloat(),p)
-                }
+                drawControl(canvas,gx+radius+dp(20),gy-radius-dp(14),"⚙",orange)
+                drawControl(canvas,gx-radius-dp(20),gy-radius-dp(14),"×",0xffef3340.toInt())
+                drawControl(canvas,tx+dp(38),ty-dp(12),"⚙",orange)
+                if(index==selected){p.color=orange;p.style=Paint.Style.STROKE;p.strokeWidth=dp(2).toFloat();canvas.drawCircle(tx,ty,dp(22).toFloat(),p)}
             }
             if(placement.isNotEmpty()){
                 p.color=Color.WHITE;p.textSize=dp(13).toFloat();canvas.drawText(if(placement=="target")"Place Tap Location" else "Place Trigger Area",dp(18).toFloat(),height-dp(24).toFloat(),p)
             }
         }
+        private fun drawControl(canvas:Canvas,x:Float,y:Float,label:String,color:Int){
+            p.style=Paint.Style.FILL;p.color=color;canvas.drawCircle(x,y,dp(15).toFloat(),p)
+            p.color=Color.WHITE;p.textSize=dp(18).toFloat();p.textAlign=Paint.Align.CENTER
+            canvas.drawText(label,x,y+dp(6),p);p.textAlign=Paint.Align.LEFT
+        }
         override fun onTouchEvent(e:MotionEvent):Boolean{
-            if(e.action==MotionEvent.ACTION_UP){
-                if(placement.isNotEmpty()&&items.isNotEmpty()){
-                    val c=items[selected]
-                    items[selected]=if(placement=="target")c.copy(targetX=e.x/width,targetY=e.y/height) else c.copy(triggerX=e.x/width,triggerY=e.y/height)
-                    placement="";invalidate();return true
+            if(items.isEmpty())return true
+            val c=items[selected]
+            val tx=c.targetX*width;val ty=c.targetY*height;val gx=c.triggerX*width;val gy=c.triggerY*height;val radius=c.triggerRadius*width
+            when(e.actionMasked){
+                MotionEvent.ACTION_DOWN->{
+                    downX=e.x;downY=e.y;startComponent=c;startRadius=c.triggerRadius
+                    dragMode=when{
+                        dist(e.x,e.y,gx+radius,gy)<dp(14)->"resizeRight"
+                        dist(e.x,e.y,gx-radius,gy)<dp(14)->"resizeLeft"
+                        dist(e.x,e.y,gx,gy+radius)<dp(14)->"resizeBottom"
+                        dist(e.x,e.y,gx,gy-radius)<dp(14)->"resizeTop"
+                        dist(e.x,e.y,tx+dp(38),ty-dp(12))<dp(20)->"targetGear"
+                        dist(e.x,e.y,gx+radius+dp(20),gy-radius-dp(14))<dp(20)->"gear"
+                        dist(e.x,e.y,gx-radius-dp(20),gy-radius-dp(14))<dp(20)->"delete"
+                        dist(e.x,e.y,tx,ty)<dp(28)->"moveTarget"
+                        dist(e.x,e.y,gx,gy)<radius+dp(10)->"moveTrigger"
+                        else->""
+                    }
+                    return true
                 }
-                if(items.isNotEmpty()){
-                    val c=items[selected]
-                    val tx=c.targetX*width;val ty=c.targetY*height
-                    val gx=c.triggerX*width;val gy=c.triggerY*height
-                    if(hypot(e.x-tx,e.y-ty)<dp(28)){settings();return true}
-                    if(hypot(e.x-gx,e.y-gy)<c.triggerRadius*width+dp(18)){settings();return true}
+                MotionEvent.ACTION_MOVE->{
+                    val old=startComponent ?: c
+                    when(dragMode){
+                        "resizeRight","resizeLeft","resizeBottom","resizeTop"->{
+                            val newR=when(dragMode){"resizeRight"->dist(e.x,gy,gx,gy);"resizeLeft"->dist(e.x,gy,gx,gy);"resizeBottom"->dist(gx,e.y,gx,gy);else->dist(gx,e.y,gx,gy)}
+                            items[selected]=old.copy(triggerRadius=(newR/width).coerceIn(.025f,.25f))
+                        }
+                        "moveTarget"->items[selected]=old.copy(targetX=(old.targetX+(e.x-downX)/width).coerceIn(0f,1f),targetY=(old.targetY+(e.y-downY)/height).coerceIn(0f,1f))
+                        "moveTrigger"->items[selected]=old.copy(triggerX=(old.triggerX+(e.x-downX)/width).coerceIn(0f,1f),triggerY=(old.triggerY+(e.y-downY)/height).coerceIn(0f,1f))
+                    }
+                    if(dragMode.startsWith("move")){downX=e.x;downY=e.y;startComponent=items[selected]}
+                    invalidate();return true
+                }
+                MotionEvent.ACTION_UP->{
+                    if(placement.isNotEmpty()){
+                        items[selected]=if(placement=="target")c.copy(targetX=e.x/width,targetY=e.y/height) else c.copy(triggerX=e.x/width,triggerY=e.y/height)
+                        placement="";invalidate();return true
+                    }
+                    when(dragMode){
+                        "gear","targetGear"->settings()
+                        "delete"->{items.removeAt(selected);selected=(selected-1).coerceAtLeast(0);save()}
+                    }
+                    dragMode="";invalidate();return true
                 }
             }
             return true
