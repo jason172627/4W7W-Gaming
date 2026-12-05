@@ -104,7 +104,7 @@ class TriggerOverlayService:Service(){
             TouchTrigger.TAP->{tap(c,key,x,y)}
             TouchTrigger.TWICE_TAP->{tap(c,key,x,y);handler.postDelayed({tap(c,key+1,x,y)},(c.tapDurationMs+c.tapIntervalMs).toLong())}
             TouchTrigger.CRAZY_TAP->{tap(c,key,x,y);val task=object:Runnable{override fun run(){if(!active.containsKey(c.id))return;tap(c,key+1,x,y);handler.postDelayed(this,(c.tapDurationMs+c.tapIntervalMs).toLong())}};active[c.id]=Held(c,now);repeats[c.id]=task;handler.postDelayed(task,(c.tapDurationMs+c.tapIntervalMs).toLong())}
-            TouchTrigger.RELEASE_TAP->{active[c.id]=now}
+            TouchTrigger.RELEASE_TAP->{active[c.id]=Held(c,now)}
         }
     }
     private fun triggerUp(c:TouchComponent){
