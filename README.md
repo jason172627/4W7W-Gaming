@@ -18,7 +18,7 @@ The project does not redistribute GG's proprietary code or assets. It recreates 
 1. Open Macro from the floating menu.
 2. Create a named recording. The full-screen capture layer forwards touches through the feature-only Shizuku input bridge while recording touch timing and positions.
 3. Tap the on-screen STOP control or the Stop recording notification action.
-4. Select the saved macro to play, rename, edit its timeline, add tap/swipe/crazy-tap operations, or delete it.
+4. Select the saved macro to play, rename, edit its timeline, add tap/swipe/finger-add/multi-move/crazy-tap operations, or delete it.
 5. Select a trigger mode: Key down, Key up, Loop while held, or Down/up.
 6. Bind the selected macro to an existing keymap trigger.
 
