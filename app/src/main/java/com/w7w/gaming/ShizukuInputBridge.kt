@@ -53,6 +53,9 @@ object ShizukuInputBridge {
         return try { remote?.injectTap(x, y) == true } catch (_: RemoteException) { false } catch (_: Throwable) { false }
     }
 
+    fun injectDown(x:Float,y:Float,downTime:Long):Boolean = try { remote?.injectDown(x,y,downTime)==true } catch(_:Throwable){false}
+    fun injectUp(x:Float,y:Float,downTime:Long):Boolean = try { remote?.injectUp(x,y,downTime)==true } catch(_:Throwable){false}
+
     @Synchronized
     fun unbind(context: Context) {
         val a = args ?: return
