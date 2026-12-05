@@ -188,7 +188,7 @@ class KeymapActivity:Activity() {
                 p.color=orange;p.alpha=165;canvas.drawCircle(gx,gy,radius,p);p.alpha=255
                 p.color=0xff416eff.toInt()
                 for(a in 0..3){val angle=a*Math.PI/2;canvas.drawCircle(gx+(kotlin.math.cos(angle)*radius).toFloat(),gy+(kotlin.math.sin(angle)*radius).toFloat(),dp(6).toFloat(),p)}
-                p.color=Color.WHITE;p.textSize=dp(12).toFloat();canvas.drawText("Trigger Button",gx-dp(43),gy+dp(4),p)
+                p.color=Color.WHITE;p.textSize=dp(12).toFloat();val macroName=c.macroId?.let{MacroRepository.get(this@KeymapActivity,it)?.name};canvas.drawText(if(macroName==null)"Trigger Button" else "Macro: "+macroName,gx-dp(43),gy+dp(4),p)
                 drawControl(canvas,gx+radius+dp(20),gy-radius-dp(14),"⚙",orange)
                 drawControl(canvas,gx-radius-dp(20),gy-radius-dp(14),"×",0xffef3340.toInt())
                 drawControl(canvas,tx+dp(38),ty-dp(12),"⚙",orange)
