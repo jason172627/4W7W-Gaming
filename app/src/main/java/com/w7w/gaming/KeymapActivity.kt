@@ -23,6 +23,7 @@ import kotlin.math.hypot
 class KeymapActivity:Activity() {
     private val items=mutableListOf<TouchComponent>()
     private var selected=0
+    private var editorLocked=false
     private lateinit var stage:EditorStage
     private lateinit var panel:LinearLayout
     private val orange=0xfff47716.toInt()
@@ -41,6 +42,9 @@ class KeymapActivity:Activity() {
         topRow.addView(tool("Exit"){save();val i=Intent(this,TriggerOverlayService::class.java);try{if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(i) else startService(i);getSharedPreferences("4w7w_settings",MODE_PRIVATE).edit().putBoolean("keymap_running",true).apply()}catch(_:Throwable){Toast.makeText(this,"Could not start keymap overlay",Toast.LENGTH_LONG).show()};finish()})
         topRow.addView(tool("Add component"){addComponent()})
         topRow.addView(tool("Save"){save();Toast.makeText(this@KeymapActivity,"Keymap saved",Toast.LENGTH_SHORT).show()})
+        lateinit var lockTool:TextView
+        lockTool=tool("Lock"){editorLocked=!editorLocked;lockTool.text=if(editorLocked)"Unlock" else "Lock";Toast.makeText(this@KeymapActivity,if(editorLocked)"Editor locked" else "Editor unlocked",Toast.LENGTH_SHORT).show()}
+        topRow.addView(lockTool)
         val bottomRow=LinearLayout(this).apply{orientation=0;gravity=Gravity.CENTER}
         bottomRow.addView(tool("Share"){shareConfig()})
         bottomRow.addView(tool("Import"){importConfig()})
@@ -263,6 +267,7 @@ class KeymapActivity:Activity() {
                         dist(e.x,e.y,gx,gy)<radius+dp(10)->"moveTrigger"
                         else->""
                     }
+                    if(editorLocked && dragMode!="gear" && dragMode!="targetGear" && dragMode!="delete")dragMode=""
                     return true
                 }
                 MotionEvent.ACTION_MOVE->{
