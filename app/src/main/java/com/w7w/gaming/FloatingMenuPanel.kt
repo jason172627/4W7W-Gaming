@@ -72,7 +72,7 @@ class FloatingMenuPanel(context: Context, actions: Actions) : FrameLayout(contex
         }
         addView(grid, LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply {
             leftMargin = dp(35)
-            topMargin = dp(130)
+            topMargin = dp(160)
         })
     }
 
