@@ -34,6 +34,22 @@ The APK also contains command strings for `wm size`, `wm size reset`, `wm densit
 
 The presence of these strings is evidence that the reference APK contains system-level commands; it does not by itself prove which user action invokes every command. The safe implementation rule is therefore to write a separate, feature-only Shizuku integration and never reuse GG's activation routine.
 
+
+## Crosshair settings recovered from DEX and resources
+
+The active `CrosshairSettingsView` implementation contains:
+
+- A show/hide switch.
+- A six-option style selector. Resource labels are Circle, Circle Cross, Cross, Square Cross, Dot, and Dot Only.
+- A color selector with eight choices: white, black, purple, green, red, yellow, orange, and cyan.
+- Three sliders labelled Size, Horizontal Offset, and Vertical Offset. The reference backup layout exposes ranges of 5–500 for Size and -100–100 for each offset.
+
+The backup layout also contains older controls (including hide-when-aiming and separate RGB/transparency sliders). Those are not assumed to be part of the current active settings view because the active DEX view model exposes the style selector, color selector, and three slider callbacks. 4W7W currently recreates the active controls; visual matching still requires device testing.
+
+## Shizuku integration status
+
+The project now includes the official Shizuku API/provider and a permission-connection screen. At this stage it only checks the Shizuku binder and requests app permission. It does not start a UserService or execute shell commands yet. Any future service must be limited to input operations genuinely needed by keymap/macro features; GG's activation routine remains excluded.
+
 ## Important reverse-engineering limitation
 
 Class names and XML layouts do not reveal every event handler, trigger state machine, persistence format, macro timing rule, input injection behavior, or sound processing path. The relevant workflows still need method-level analysis and/or runtime observation. Do not infer missing behavior from layout names alone.
