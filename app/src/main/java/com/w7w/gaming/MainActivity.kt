@@ -24,6 +24,8 @@ class MainActivity : Activity() {
     private val colorNames=listOf("White","Black","Purple","Green","Red","Yellow","Orange","Cyan")
     private val prefs by lazy { getSharedPreferences("4w7w_settings",MODE_PRIVATE) }
     private var style=1; private var color=0; private var size=50; private var offsetX=0; private var offsetY=0
+    private var pendingBallStart=false
+    private var pendingCrosshairStart=false
     private lateinit var status:TextView
     private lateinit var shizukuStatus:TextView
     private lateinit var floatingStatus:TextView
@@ -47,7 +49,13 @@ class MainActivity : Activity() {
         window.statusBarColor=bg;window.navigationBarColor=bg
         setContentView(screen());refresh()
     }
-    override fun onResume(){super.onResume();if(::status.isInitialized)updateStatus();if(::shizukuStatus.isInitialized)updateShizukuStatus()}
+    override fun onResume(){
+        super.onResume()
+        if(::status.isInitialized)updateStatus()
+        if(::shizukuStatus.isInitialized)updateShizukuStatus()
+        if(Settings.canDrawOverlays(this) && pendingBallStart) startFloatingBall()
+        if(Settings.canDrawOverlays(this) && pendingCrosshairStart) { pendingCrosshairStart=false;show() }
+    }
     override fun onDestroy(){Shizuku.removeRequestPermissionResultListener(shizukuListener);super.onDestroy()}
 
     private fun screen():View {
@@ -139,7 +147,7 @@ class MainActivity : Activity() {
     }
     private fun button(t:String,c:Int,action:()->Unit)=Button(this).apply{text=t;isAllCaps=false;setTextColor(Color.WHITE);setBackgroundColor(c);setOnClickListener{action()}}
     private fun enable(){
-        if(!Settings.canDrawOverlays(this)){startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")));return}
+        if(!Settings.canDrawOverlays(this)){pendingCrosshairStart=true;startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")));return}
         show()
     }
     private fun show(){
@@ -156,7 +164,8 @@ class MainActivity : Activity() {
     }
     private fun disable(){stopService(Intent(this,CrosshairOverlayService::class.java));prefs.edit().putBoolean("crosshair_running",false).apply();updateStatus()}
     private fun startFloatingBall(){
-        if(!Settings.canDrawOverlays(this)){startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")));return}
+        if(!Settings.canDrawOverlays(this)){pendingBallStart=true;startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")));return}
+        pendingBallStart=false
         val i=Intent(this,FloatingBallService::class.java)
         try{if(Build.VERSION.SDK_INT>=26)startForegroundService(i)else startService(i);if(::floatingStatus.isInitialized)floatingStatus.text="Floating ball active"}catch(e:Exception){if(::floatingStatus.isInitialized)floatingStatus.text="Could not start floating ball: ${e.javaClass.simpleName}"}
     }
