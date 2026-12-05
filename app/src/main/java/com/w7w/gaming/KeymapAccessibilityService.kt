@@ -1,6 +1,7 @@
 package com.w7w.gaming
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.graphics.Point
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -9,6 +10,7 @@ import android.view.accessibility.AccessibilityEvent
 class KeymapAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
+        serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS }
         ShizukuInputBridge.bind(this) { }
     }
     override fun onKeyEvent(event:KeyEvent):Boolean {
